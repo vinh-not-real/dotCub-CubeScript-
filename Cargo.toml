@@ -1,0 +1,10 @@
+[package]
+name = "dotcub_rs"
+version = "0.0.1"
+edition = "2021"
+description = "Interpreter for dotcubScript (.cub) and dotcubExtentionScript (.cube)"
+
+[dependencies]
+
+[profile.release]
+opt-level = 3

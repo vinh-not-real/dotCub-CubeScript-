@@ -1,0 +1,5 @@
+var ext
+func ext:sayHi(name)
+	return "Hi " .. name
+end
+return ext

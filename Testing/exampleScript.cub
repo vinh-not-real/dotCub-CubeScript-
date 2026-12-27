@@ -1,0 +1,25 @@
+var timeExtention:Extention = getExtention("time") -- an built-in extention
+--var exampleCustomExtention:Extention = getExtention("PATHTOEXTENTION") -- or just same with built-in if you install it
+-- but the second one can only use if .cube is not installed and only on local file
+
+var x:Int = 15
+var y:Float = 2.3; -- this semicolon is optional
+var bool = true -- knowing value is optional too
+
+callInput('Type X value', x)
+-- callInput or input need (Massage:String, ?valueToSigh: any)
+-- on valueToSigh you can do [x,y,etc] to sigh mutiple value at once
+-- if you lazy you can x = input("Give x value")
+sendConsole("just sighed")
+-- sendConsole or print use (Massage:String, type:PrintType = INFO)
+-- PrintType have [INFO, WARN, ERROR]
+
+if x == 3 then
+	print("x is = 3")
+elseif x == 8 then
+	print("x is 8")
+elseif x != 1 then
+	print("x is not 8")
+else
+	print("x = ".. x) -- you can simple that by print("x = {x}") or print("x = ", x)
+end

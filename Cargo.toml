@@ -1,8 +1,8 @@
 [package]
-name = "dotcub_rs"
+name = "dotcub"
 version = "0.0.1"
 edition = "2021"
-description = "Interpreter for dotcubScript (.cub) and dotcubExtentionScript (.cube)"
+description = "Interpreter for CubeScript(.cub) and CubeExtentionScript (.cube)"
 
 [dependencies]
 

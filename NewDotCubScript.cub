@@ -1,9 +1,0 @@
-var x:Int = 19
-var y:Int = 12
-
-print("x is "..x)
-print("y is "..y)
-
-callInput("Pleas type x and y", [x,y])
-
-print("x = "..x.."and y = "..y)

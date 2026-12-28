@@ -244,15 +244,19 @@ impl Interpreter {
 				self.eval_expr(expr)?;
 				Ok(ExecFlow::Continue)
 			}
-			Stmt::While { cond, body} => {
-				while self.is_truthy(cond)? {
-					match self.run_block(body)? {
-						ExecFlow::Continue => {}
-						ret @ ExecFlow::Return(_) => return Ok(ret),
-					}
-				}
-				Ok(ExecFlow::Continue)
+			Stmt::While { cond, body } => {
+			    while {
+			        let val = self.eval_expr(cond)?;
+			        Self::value_is_truthy(&val)
+			    } {
+			        match self.run_block(body)? {
+			            ExecFlow::Continue => {}
+			            ret @ ExecFlow::Return(_) => return Ok(ret),
+			        }
+			    }
+		    	Ok(ExecFlow::Continue)
 			}
+
 			Stmt::For {
 				var,
 				start,
@@ -303,19 +307,19 @@ impl Interpreter {
 				}
 				Ok(ExecFlow::Continue)
 			}
-			Stmt::RepeatUntil { body, cond} => {
-				loop {
-					match self.run_block(body)? {
-						ExecFlow::Continue => {}
-						ret @ ExecFlow::Return(_) => return Ok(ret),
-					}
-					if self.is_truthy(cond)? {
-						break;
-					}
-				}
-				Ok(ExecFlow::Continue)
+			Stmt::RepeatUntil { body, cond } => {
+			    loop {
+			        match self.run_block(body)? {
+			            ExecFlow::Continue => {}
+			            ret @ ExecFlow::Return(_) => return Ok(ret),
+			        }
+			        let val = self.eval_expr(cond)?;
+			        if Self::value_is_truthy(&val) {
+			            break;
+			        }
+			    }
+			    Ok(ExecFlow::Continue)
 			}
-
 		}
 	}
 
@@ -363,13 +367,30 @@ impl Interpreter {
 				.cloned()
 				.ok_or_else(|| format!("[ERROR|{}]: Variable '{}' Dose not create yet.", line, name)),
 			Expr::Binary {
-				left,
-				op,
-				right,
-				line,
-			} => {
-				let l = self.eval_expr(left)?;
-				let r = self.eval_expr(right)?;
+                left,
+                op,
+                right,
+                line,
+            } => {
+                if op == "and" {
+                    let l = self.eval_expr(left)?;
+                    if !Self::value_is_truthy(&l) {
+                        return Ok(Value::Bool(false));
+                    }
+                    let r = self.eval_expr(right)?;
+                    return Ok(Value::Bool(Self::value_is_truthy(&r)));
+                }
+                if op == "or" {
+                    let l = self.eval_expr(left)?;
+                    if Self::value_is_truthy(&l) {
+                        return Ok(Value::Bool(true));
+                    }
+                    let r = self.eval_expr(right)?;
+                    return Ok(Value::Bool(Self::value_is_truthy(&r)));
+                }
+
+                let l = self.eval_expr(left)?;
+                let r = self.eval_expr(right)?;
 				match op.as_str() {
 					"==" => Ok(Value::Bool(Self::values_equal(&l, &r))),
 					"!=" => Ok(Value::Bool(!Self::values_equal(&l, &r))),
@@ -472,6 +493,13 @@ impl Interpreter {
 					)),
 				}
 			}
+			Expr::Unary { op, expr, line } => {
+                let val = self.eval_expr(expr)?;
+                match op.as_str() {
+                    "not" => Ok(Value::Bool(!Self::value_is_truthy(&val))),
+                    _ => Err(format!("[ERROR|{}]: unary operator '{}' not supported", line, op)),
+                }
+            }
 			Expr::Call {
 				callee,
 				args,
@@ -480,15 +508,16 @@ impl Interpreter {
 		}
 	}
 
-	fn is_truthy(&mut self, expr: &Expr) -> Result<bool, String> {
-		let val = self.eval_expr(expr)?;
-		Ok(match val {
-			Value::Bool(b) => b,
-			Value::Int(i) => i != 0,
-			Value::Null => false,
-			_ => true,
-		})
-	}
+	fn value_is_truthy(val: &Value) -> bool {
+        match val {
+            Value::Bool(b) => *b,
+            Value::Int(i) => *i != 0,
+            Value::Float(f) => *f != 0.0,
+            Value::Null => false,
+            _ => true,
+        }
+    }
+
 
 
 	fn resolve_cube_path(target: &str) -> Option<String> {

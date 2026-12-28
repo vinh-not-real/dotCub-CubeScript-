@@ -172,8 +172,54 @@ impl Parser {
 	}
 
 	fn parse_expr(&mut self) -> Result<Expr, String> {
-		self.parse_comparison()
+		self.parse_or()
 	}
+
+	fn parse_or(&mut self) -> Result<Expr, String> {
+        let mut node = self.parse_and()?;
+        while matches!(self.cur().kind, TokenKind::Or) {
+            let line = self.cur().line;
+            self.advance();
+            let right = self.parse_and()?;
+            node = Expr::Binary {
+                left: Box::new(node),
+                op: "or".to_string(),
+                right: Box::new(right),
+                line,
+            };
+        }
+        Ok(node)
+    }
+
+    fn parse_and(&mut self) -> Result<Expr, String> {
+        let mut node = self.parse_not()?;
+        while matches!(self.cur().kind, TokenKind::And) {
+            let line = self.cur().line;
+            self.advance();
+            let right = self.parse_not()?;
+            node = Expr::Binary {
+                left: Box::new(node),
+                op: "and".to_string(),
+                right: Box::new(right),
+                line,
+            };
+        }
+        Ok(node)
+    }
+
+    fn parse_not(&mut self) -> Result<Expr, String> {
+        if matches!(self.cur().kind, TokenKind::Not) {
+            let line = self.cur().line;
+            self.advance();
+            let expr = self.parse_not()?;
+            return Ok(Expr::Unary {
+                op: "not".to_string(),
+                expr: Box::new(expr),
+                line,
+            });
+        }
+        self.parse_comparison()
+    }
 
 	fn parse_comparison(&mut self) -> Result<Expr, String> {
 		let mut node = self.parse_concat()?;

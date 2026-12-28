@@ -15,12 +15,17 @@ pub enum Expr {
 		right: Box<Expr>,
 		line: usize,
 	},
+	Unary {
+        op: String,
+        expr: Box<Expr>,
+        line: usize,
+    },
 	Call {
 		callee: String,
 		args: Vec<Expr>,
 		line: usize,
 	},
-		GetAttr {
+	GetAttr {
 		object: Box<Expr>,
 		field: String,
 		line: usize,

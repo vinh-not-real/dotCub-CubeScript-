@@ -38,6 +38,9 @@ pub enum TokenKind {
     For,
     Loop,
     Until,
+	And,
+    Or,
+    Not,
 	Eof,
 }
 
@@ -199,6 +202,9 @@ pub fn tokenize(source: &str) -> Result<Vec<Token>, String> {
 				"INFO" => TokenKind::Info,
 				"WARN" => TokenKind::Warn,
 				"ERROR" => TokenKind::Error,
+				"and" => TokenKind::And,
+                "or" => TokenKind::Or,
+                "not" => TokenKind::Not,
 				_ => TokenKind::Ident(word.clone()),
 			};
 			tokens.push(Token {

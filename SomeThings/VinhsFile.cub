@@ -17,6 +17,19 @@ elseif call == "Ms" then
 else
 	call = ""
 end
+func ask()
+	var awsn
+	input("Do like it(y/n)", awsn)
+	if awsn == "y" or awsn == "Y" then
+		print(":)")
+	elseif awsn == "n" or awsn == "N" then
+		print(";(")
+	else
+		print("that not an answer, try again")
+		wait(1)
+		ask()
+	end
+end
 wait(1)
 print("Hopfully "..call..name)
 wait(3)
@@ -28,10 +41,4 @@ input("Oh "..call..name..", You have seem somethings like this before")
 input("You already, with python.")
 input("So, i'm gonna introduce dotCub")
 input("Yet, another intepreter, name dotCub or said as CubeScript")
-var awsn
-input("Do like it(y/n)", awsn)
-if awsn == "y" then
-	print(":)")
-elseif awsn == "n" then
-	print(";(")
-end
+ask()

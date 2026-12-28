@@ -10,7 +10,7 @@ fn main() {
         Some(path) => match std::fs::read_to_string(path) {
             Ok(content) => content,
             Err(err) => {
-                eprintln!("ERROR: Cannot read '{}': {}", path, err);
+                eprintln!("[ERROR]: Cannot read '{}': {}", path, err);
                 return;
             }
         },
@@ -26,6 +26,6 @@ fn main() {
     })();
 
     if let Err(err) = result {
-        eprintln!("ERROR: {}", err);
+        eprintln!("[ERROR]: {}", err);
     }
 }

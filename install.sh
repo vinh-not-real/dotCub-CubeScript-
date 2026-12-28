@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="https://github.com/<ten-user-hoac-org>/dotcub.git"
+REPO_URL="https://github.com/vinh-not-real/dotCub-CubeScript-.git"
 INSTALL_DIR="$HOME/.local/share/dotcub"
 BIN_NAME="dotcub"
 DEST_BIN="/usr/local/bin/$BIN_NAME"

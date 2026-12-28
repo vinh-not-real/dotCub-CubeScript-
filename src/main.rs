@@ -205,17 +205,10 @@ fn main() {
     }
 
 	match check_and_prompt_update("vinh-not-real", "dotCub-CubeScript-") {
-	    Ok(true) => {
-            println!("Updated! Please run your dotcub command again.");
-            return;
-        }
+	    Ok(true) => { println!("Updated! Please run your dotcub command again."); return; }
         Ok(false) => {}
-        Err(err) => {
-            eprintln!("[WARN]: {}", err);
-        }
+        Err(err) => { eprintln!("[WARN]: {}", err); }
 	}
-    }
-
 
     let default_code = r#"print("Hello World")"#;
     let source = match args.first() {

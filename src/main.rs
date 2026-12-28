@@ -85,6 +85,12 @@ fn check_and_prompt_update(owner: &str, repo: &str) -> Result<bool, String> {
 fn collect_dotcub_paths() -> Vec<std::path::PathBuf> {
     let mut paths = Vec::new();
 
+	if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+        let base = std::path::PathBuf::from(local_app_data).join("dotcub");
+        paths.push(base.join("bin/dotcub.exe"));
+        paths.push(base);
+    }
+
     if let Ok(home) = std::env::var("HOME") {
         paths.push(std::path::PathBuf::from(&home).join(".local/share/dotcub"));
         paths.push(std::path::PathBuf::from(&home).join(".local/bin/dotcub"));

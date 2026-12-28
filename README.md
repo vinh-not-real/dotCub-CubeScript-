@@ -1,32 +1,123 @@
-# dotCub(CubeScript)
-An interpreter lang make with rust
-Have you seem this before
+# dotCub — CubeScript Interpreter
 
-## To set up
-clone the source
-```shell
-git clone https://github.com/vinh-not-real/dotCub-CubeScript-/main
-```
+A **CubeScript** interpreter written in Rust. Run `.cub` files natively on your machine.
 
-make sure you have installed rust
-then go to cloned file and build it
-```shell
-cd dotCub-CubeScript--main
-cargo build
-```
+---
 
-or just fast enough use this
+## Features
+
+- **Fast** — compiled with Rust for blazing performance
+- **Cross-platform** — works on Linux, macOS, and Windows
+- **Zero dependencies** — standalone binary after build
+- **Easy to use** — simple CLI interface
+
+---
+
+## Installation
+
+Choose any of the methods below. All options **do not require admin/root privileges**.
+
+### Linux / macOS (Bash)
+
+**Using `curl`:**
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/vinh-not-real/dotCub-CubeScript-/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/vinh-not-real/dotCub-CubeScript-/main/install/install.sh | bash
 ```
-wget
+
+**Using `wget`:**
+
 ```bash
-wget -qO- https://raw.githubusercontent.com/vinh-not-real/dotCub-CubeScript-/main/install.sh | bash
-
+wget -qO- https://raw.githubusercontent.com/vinh-not-real/dotCub-CubeScript-/main/install/install.sh | bash
 ```
 
-the how to run the `.cub` file?
-sure, run this
-```shell
+### Windows (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/vinh-not-real/dotCub-CubeScript-/main/install/install.ps1 | iex
+```
+
+### Manual Build
+
+1. **Clone** the repository:
+
+   ```bash
+   git clone https://github.com/vinh-not-real/dotCub-CubeScript-.git
+   cd dotCub-CubeScript-
+   ```
+
+2. **Install prerequisites:**
+   - [Git](https://git-scm.com/)
+   - [Rust](https://rustup.rs/)
+
+3. **Build from source:**
+
+   ```bash
+   cargo build --release
+   ```
+
+   > Ensure `rustc` and `cargo` are available in your `PATH` before building.
+
+---
+
+## Usage
+
+Run a `.cub` file directly:
+
+```bash
+dotcub PATH/TO/FILE.cub
+```
+
+Or run via Cargo during development:
+
+```bash
 cargo run -- PATH/TO/FILE.cub
 ```
+
+---
+
+## Project Structure
+
+```
+dotCub-CubeScript-/
+├── install/           # One-click install scripts
+│   ├── install.sh     # Bash installer (Linux/macOS)
+│   └── install.ps1    # PowerShell installer (Windows)
+├── src/               # Source code
+├── Cargo.toml         # Rust manifest
+└── README.md          # This file
+```
+
+---
+
+## Building & Developing
+
+| Action            | Command                                |
+| ----------------- | -------------------------------------- |
+| Quick compile     | `cargo build`                          |
+| Release build     | `cargo build --release`                |
+| Check code        | `cargo check`                          |
+| Run tests         | `cargo test`                           |
+| Format code       | `cargo fmt`                            |
+| Lint              | `cargo clippy`                         |
+
+---
+
+## Contributing
+
+Contributions are welcome! Here's how you can help:
+
+- Report bugs via [Issues](https://github.com/vinh-not-real/dotCub-CubeScript-/issues)
+- Suggest new features
+- Improve documentation
+- Submit pull requests
+
+---
+
+## License
+
+[Add your license here]
+
+---
+
+*Built with [Rust](https://www.rust-lang.org/)*

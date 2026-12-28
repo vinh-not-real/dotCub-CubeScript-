@@ -116,7 +116,7 @@ Contributions are welcome! Here's how you can help:
 
 ## License
 
-[Add your license here]
+[MIT LICENSE](https://raw.githubusercontent.com/vinh-not-real/dotCub-CubeScript-/refs/heads/main/LICENSE)
 
 ---
 

@@ -7,6 +7,81 @@ fn print_version() {
     println!("dotcub {}", env!("CARGO_PKG_VERSION"));
 }
 
+fn fetch_latest_github_tag(owner: &str, repo: &str) -> Option<String> {
+    let url = format!("https://api.github.com/repos/{}/{}/releases/latest", owner, repo);
+    let output = std::process::Command::new("curl")
+        .args([
+            "-fsSL",
+            "--max-time",
+            "2",
+            "-H",
+            "User-Agent: dotcub-cli",
+            &url,
+        ])
+        .output()
+        .ok()?;
+
+    if !output.status.success() {
+        return None;
+    }
+
+    let body = String::from_utf8_lossy(&output.stdout);
+    // Tìm đơn giản khóa "tag_name": "v0.0.2" mà không cần thêm crate JSON
+    let key = "\"tag_name\"";
+    let key_pos = body.find(key)?;
+    let after_key = &body[key_pos + key.len()..];
+    let colon_pos = after_key.find(':')?;
+    let after_colon = after_key[colon_pos + 1..].trim_start();
+    let quote_start = after_colon.find('"')? + 1;
+    let rest = &after_colon[quote_start..];
+    let quote_end = rest.find('"')?;
+    Some(rest[..quote_end].trim_start_matches('v').to_string())
+}
+
+fn check_and_prompt_update(owner: &str, repo: &str) -> Result<bool, String> {
+    if std::env::var("DOTCUB_NO_UPDATE_CHECK").as_deref() == Ok("1") {
+        return Ok(false);
+    }
+
+    let current = env!("CARGO_PKG_VERSION").trim_start_matches('v');
+    let Some(latest) = fetch_latest_github_tag(owner, repo) else {
+        return Ok(false);
+    };
+
+    if latest == current || latest.is_empty() {
+        return Ok(false);
+    }
+
+    println!("New dotcub version available: v{} (current: v{})", latest, current);
+    print!("Update now? [y/N]: ");
+    std::io::Write::flush(&mut std::io::stdout()).map_err(|e| e.to_string())?;
+
+    let mut input = String::new();
+    std::io::stdin()
+        .read_line(&mut input)
+        .map_err(|e| e.to_string())?;
+
+    let ans = input.trim().to_ascii_lowercase();
+    if ans == "y" || ans == "yes" || ans == "u" || ans == "update" {
+        let install_url = format!(
+            "https://raw.githubusercontent.com/{}/{}/main/install.sh",
+            owner, repo
+        );
+        let status = std::process::Command::new("sh")
+            .args(["-c", &format!("curl -fsSL '{}' | bash", install_url)])
+            .status()
+            .map_err(|e| format!("Failed to run updater: {}", e))?;
+
+        if !status.success() {
+            return Err("Update failed.".to_string());
+        }
+        return Ok(true); // Đã update xong, có thể thoát để dùng bản mới
+    }
+
+    Ok(false)
+}
+
+
 fn collect_dotcub_paths() -> Vec<std::path::PathBuf> {
     let mut paths = Vec::new();
 
@@ -122,6 +197,12 @@ fn main() {
             _ => {}
         }
     }
+
+	if check_and_prompt_update("vinh-not-real", "dotCub-CubeScript-")? {
+        println!("Updated! Please run your dotcub command again.");
+        return Ok(());
+    }
+
 
     let default_code = r#"print("Hello World")"#;
     let source = match args.first() {

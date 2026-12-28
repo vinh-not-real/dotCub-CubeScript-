@@ -204,9 +204,16 @@ fn main() {
         }
     }
 
-	if check_and_prompt_update("vinh-not-real", "dotCub-CubeScript-")? {
-        println!("Updated! Please run your dotcub command again.");
-        return Ok(());
+	match check_and_prompt_update("vinh-not-real", "dotCub-CubeScript-") {
+	    Ok(true) => {
+            println!("Updated! Please run your dotcub command again.");
+            return;
+        }
+        Ok(false) => {}
+        Err(err) => {
+            eprintln!("[WARN]: {}", err);
+        }
+	}
     }
 
 

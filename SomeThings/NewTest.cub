@@ -1,0 +1,10 @@
+var score = 8.5
+if score >= 8 and score <= 10 then
+	print("Great")
+end
+
+var count = 1
+while count < 4 do
+	print("count = " .. count)
+	count = count + 1
+end

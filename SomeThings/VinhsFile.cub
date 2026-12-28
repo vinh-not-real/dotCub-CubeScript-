@@ -19,7 +19,7 @@ else
 end
 func ask()
 	var awsn
-	input("Do like it(y/n)", awsn)
+	input("Do like it(y/n): ", awsn)
 	if awsn == "y" or awsn == "Y" then
 		print(":)")
 	elseif awsn == "n" or awsn == "N" then

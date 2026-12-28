@@ -227,6 +227,10 @@ impl Parser {
 			let op = match self.cur().kind {
 				TokenKind::Eq => "==",
 				TokenKind::Neq => "!=",
+				TokenKind::Lt => "<",
+				TokenKind::Gt => ">",
+				TokenKind::Lte => "<=",
+				TokenKind::Gte => ">=",
 				_ => break,
 			};
 			let line = self.cur().line;

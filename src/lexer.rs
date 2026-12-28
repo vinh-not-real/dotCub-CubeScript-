@@ -41,6 +41,10 @@ pub enum TokenKind {
 	And,
     Or,
     Not,
+	Lt,
+	Gt,
+	Lte,
+	Gte,
 	Eof,
 }
 
@@ -60,6 +64,38 @@ pub fn tokenize(source: &str) -> Result<Vec<Token>, String> {
 
 	while i < n {
 		let ch = chars[i];
+
+		if ch == '[' && i + 1 < n && chars[i + 1] == '[' {
+			let start_line = line;
+			i += 2; // tiêu thụ '[['
+			let mut buf = String::new();
+			let mut closed = false;
+
+			while i < n {
+				if chars[i] == ']' && i + 1 < n && chars[i + 1] == ']' {
+					i += 2; // tiêu thụ ']]'
+					closed = true;
+					break;
+				}
+				if chars[i] == '\n' {
+					line += 1;
+				}
+				buf.push(chars[i]);
+				i += 1;
+			}
+
+			if !closed {
+				return Err(format!("[ERROR|{}]: Unterminated multi-line string '[['", start_line));
+			}
+
+			let lex = format!("[[{}]]", buf);
+			tokens.push(Token {
+				kind: TokenKind::Str(buf),
+				lexeme: lex,
+				line: start_line,
+			});
+			continue;
+		}
 
 		//end line
 		if ch == '\n' {
@@ -84,6 +120,8 @@ pub fn tokenize(source: &str) -> Result<Vec<Token>, String> {
 		if i + 1 < n {
 			let two: String = [chars[i], chars[i + 1]].iter().collect();
 			let kind_opt = match two.as_str() {
+				"<=" => Some(TokenKind::Lte),
+				">=" => Some(TokenKind::Gte),
 				"==" => Some(TokenKind::Eq),
 				"!=" => Some(TokenKind::Neq),
 				".." => Some(TokenKind::Concat),
@@ -216,6 +254,8 @@ pub fn tokenize(source: &str) -> Result<Vec<Token>, String> {
 		}
 
 		let single_opt = match ch {
+			'<' => Some(TokenKind::Lt),
+			'>' => Some(TokenKind::Gt),
 			'.' => Some(TokenKind::Dot),
 			'+' => Some(TokenKind::Plus),
 			'-' => Some(TokenKind::Minus),

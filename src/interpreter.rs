@@ -245,16 +245,16 @@ impl Interpreter {
 				Ok(ExecFlow::Continue)
 			}
 			Stmt::While { cond, body } => {
-			    while {
-			        let val = self.eval_expr(cond)?;
-			        Self::value_is_truthy(&val)
-			    } {
-			        match self.run_block(body)? {
-			            ExecFlow::Continue => {}
-			            ret @ ExecFlow::Return(_) => return Ok(ret),
-			        }
-			    }
-		    	Ok(ExecFlow::Continue)
+				while {
+					let val = self.eval_expr(cond)?;
+					Self::value_is_truthy(&val)
+				} {
+					match self.run_block(body)? {
+						ExecFlow::Continue => {}
+						ret @ ExecFlow::Return(_) => return Ok(ret),
+					}
+				}
+				Ok(ExecFlow::Continue)
 			}
 
 			Stmt::For {
@@ -308,17 +308,17 @@ impl Interpreter {
 				Ok(ExecFlow::Continue)
 			}
 			Stmt::RepeatUntil { body, cond } => {
-			    loop {
-			        match self.run_block(body)? {
-			            ExecFlow::Continue => {}
-			            ret @ ExecFlow::Return(_) => return Ok(ret),
-			        }
-			        let val = self.eval_expr(cond)?;
-			        if Self::value_is_truthy(&val) {
-			            break;
-			        }
-			    }
-			    Ok(ExecFlow::Continue)
+				loop {
+					match self.run_block(body)? {
+						ExecFlow::Continue => {}
+						ret @ ExecFlow::Return(_) => return Ok(ret),
+					}
+					let val = self.eval_expr(cond)?;
+					if Self::value_is_truthy(&val) {
+						break;
+					}
+				}
+				Ok(ExecFlow::Continue)
 			}
 		}
 	}
@@ -367,34 +367,37 @@ impl Interpreter {
 				.cloned()
 				.ok_or_else(|| format!("[ERROR|{}]: Variable '{}' Dose not create yet.", line, name)),
 			Expr::Binary {
-                left,
-                op,
-                right,
-                line,
-            } => {
-                if op == "and" {
-                    let l = self.eval_expr(left)?;
-                    if !Self::value_is_truthy(&l) {
-                        return Ok(Value::Bool(false));
-                    }
-                    let r = self.eval_expr(right)?;
-                    return Ok(Value::Bool(Self::value_is_truthy(&r)));
-                }
-                if op == "or" {
-                    let l = self.eval_expr(left)?;
-                    if Self::value_is_truthy(&l) {
-                        return Ok(Value::Bool(true));
-                    }
-                    let r = self.eval_expr(right)?;
-                    return Ok(Value::Bool(Self::value_is_truthy(&r)));
-                }
+				left,
+				op,
+				right,
+				line,
+			} => {
+				if op == "and" {
+					let l = self.eval_expr(left)?;
+					if !Self::value_is_truthy(&l) {
+						return Ok(Value::Bool(false));
+					}
+					let r = self.eval_expr(right)?;
+					return Ok(Value::Bool(Self::value_is_truthy(&r)));
+				}
+				if op == "or" {
+					let l = self.eval_expr(left)?;
+					if Self::value_is_truthy(&l) {
+						return Ok(Value::Bool(true));
+					}
+					let r = self.eval_expr(right)?;
+					return Ok(Value::Bool(Self::value_is_truthy(&r)));
+				}
 
-                let l = self.eval_expr(left)?;
-                let r = self.eval_expr(right)?;
+				let l = self.eval_expr(left)?;
+				let r = self.eval_expr(right)?;
 				match op.as_str() {
 					"==" => Ok(Value::Bool(Self::values_equal(&l, &r))),
 					"!=" => Ok(Value::Bool(!Self::values_equal(&l, &r))),
 					".." => Ok(Value::Str(format!("{}{}", l, r))),
+					"<" | ">" | "<=" | ">=" => {
+						Ok(Value::Bool(Self::eval_ord(l, r, op.as_str(), *line)?))
+					}
 					"+" => match (l, r) {
 						(Value::Int(a), Value::Int(b)) => Ok(Value::Int(a + b)),
 						(Value::Float(a), Value::Float(b)) => Ok(Value::Float(a + b)),
@@ -494,12 +497,12 @@ impl Interpreter {
 				}
 			}
 			Expr::Unary { op, expr, line } => {
-                let val = self.eval_expr(expr)?;
-                match op.as_str() {
-                    "not" => Ok(Value::Bool(!Self::value_is_truthy(&val))),
-                    _ => Err(format!("[ERROR|{}]: unary operator '{}' not supported", line, op)),
-                }
-            }
+				let val = self.eval_expr(expr)?;
+				match op.as_str() {
+					"not" => Ok(Value::Bool(!Self::value_is_truthy(&val))),
+					_ => Err(format!("[ERROR|{}]: unary operator '{}' not supported", line, op)),
+				}
+			}
 			Expr::Call {
 				callee,
 				args,
@@ -509,15 +512,43 @@ impl Interpreter {
 	}
 
 	fn value_is_truthy(val: &Value) -> bool {
-        match val {
-            Value::Bool(b) => *b,
-            Value::Int(i) => *i != 0,
-            Value::Float(f) => *f != 0.0,
-            Value::Null => false,
-            _ => true,
-        }
-    }
+		match val {
+			Value::Bool(b) => *b,
+			Value::Int(i) => *i != 0,
+			Value::Float(f) => *f != 0.0,
+			Value::Null => false,
+			_ => true,
+		}
+	}
 
+	fn eval_ord(l: Value, r: Value, op: &str, line: usize) -> Result<bool, String> {
+		let cmp = match (l, r) {
+			(Value::Int(a), Value::Int(b)) => a.cmp(&b),
+			(Value::Float(a), Value::Float(b)) => {
+				a.partial_cmp(&b).ok_or_else(|| format!("[ERROR|{}]: Cannot compare NaN", line))?
+			}
+			(Value::Int(a), Value::Float(b)) => (a as f64)
+				.partial_cmp(&b)
+				.ok_or_else(|| format!("[ERROR|{}]: Cannot compare NaN", line))?,
+			(Value::Float(a), Value::Int(b)) => a
+				.partial_cmp(&(b as f64))
+				.ok_or_else(|| format!("[ERROR|{}]: Cannot compare NaN", line))?,
+			_ => {
+				return Err(format!(
+					"[ERROR|{}]: Operator '{}' only supports Int or Float",
+					line, op
+				))
+			}
+		};
+
+		Ok(match op {
+			"<" => cmp.is_lt(),
+			">" => cmp.is_gt(),
+			"<=" => cmp.is_le(),
+			">=" => cmp.is_ge(),
+			_ => unreachable!(),
+		})
+	}
 
 
 	fn resolve_cube_path(target: &str) -> Option<String> {
@@ -534,6 +565,32 @@ impl Interpreter {
 		candidates.into_iter().find(|p| std::path::Path::new(p).exists())
 	}
 
+	fn run_external_cmd(
+		program: &str,
+		args: &[String],
+		line: usize,
+	) -> Result<Value, String> {
+		let output = std::process::Command::new(program)
+			.args(args)
+			.output()
+			.map_err(|e| format!("[ERROR|{}]: Failed to run '{}': {}", line, program, e))?;
+
+		if !output.status.success() {
+			let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+			let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
+			let detail = if !stderr.is_empty() { stderr } else { stdout };
+			return Err(format!(
+				"[ERROR|{}]: '{}' exited with status {}: {}",
+				line, program, output.status, detail
+			));
+		}
+
+		Ok(Value::Str(
+			String::from_utf8_lossy(&output.stdout).trim_end().to_string(),
+		))
+	}
+
+
 	fn eval_builtin(&mut self, name: &str, args: &[Expr], line: usize) -> Result<Value, String> {
 		match name {
 			"print" => {
@@ -543,6 +600,97 @@ impl Interpreter {
 				}
 				println!("{}", out.join(" "));
 				Ok(Value::Null)
+			}
+			"runPyScript" => {
+				if args.len() != 1 {
+					return Err(format!("[ERROR|{}]: runPyScript need exactly 1 argument", line));
+				}
+				let input_str = self.eval_expr(&args[0])?.to_string();
+				if std::path::Path::new(&input_str).exists() {
+					Self::run_external_cmd("python3", &[input_str], line)
+				} else {
+					Self::run_external_cmd("python3", &["-c".to_string(), input_str], line)
+				}
+			}
+			"runRsScript" => {
+				if args.len() != 1 {
+					return Err(format!("[ERROR|{}]: runRsScript need exactly 1 argument", line));
+				}
+				let input_str = self.eval_expr(&args[0])?.to_string();
+				let stamp = std::time::SystemTime::now()
+					.duration_since(std::time::UNIX_EPOCH)
+					.map(|d| d.as_nanos())
+					.unwrap_or(0);
+				let tmp_rs = std::env::temp_dir().join(format!("dotcub_rs_{}_{}.rs", std::process::id(), stamp));
+				let tmp_bin = std::env::temp_dir().join(format!("dotcub_rs_{}_{}", std::process::id(), stamp));
+
+				let src_path = if std::path::Path::new(&input_str).exists() {
+					std::path::PathBuf::from(&input_str)
+				} else {
+					std::fs::write(&tmp_rs, input_str.as_bytes())
+						.map_err(|e| format!("[ERROR|{}]: Cannot write temp Rust file: {}", line, e))?;
+					tmp_rs.clone()
+				};
+
+				let compile = Self::run_external_cmd(
+					"rustc",
+					&[
+						src_path.to_string_lossy().to_string(),
+						"-o".to_string(),
+						tmp_bin.to_string_lossy().to_string(),
+					],
+					line,
+				);
+				if tmp_rs.exists() {
+					let _ = std::fs::remove_file(&tmp_rs);
+				}
+				compile?;
+
+				let run_res = Self::run_external_cmd(&tmp_bin.to_string_lossy(), &[], line);
+				if tmp_bin.exists() {
+					let _ = std::fs::remove_file(&tmp_bin);
+				}
+				run_res
+			}
+			"runCpScript" => {
+				if args.len() != 1 {
+					return Err(format!("[ERROR|{}]: runCpScript need exactly 1 argument", line));
+				}
+				let input_str = self.eval_expr(&args[0])?.to_string();
+				let stamp = std::time::SystemTime::now()
+					.duration_since(std::time::UNIX_EPOCH)
+					.map(|d| d.as_nanos())
+					.unwrap_or(0);
+				let tmp_cpp = std::env::temp_dir().join(format!("dotcub_cpp_{}_{}.cpp", std::process::id(), stamp));
+				let tmp_bin = std::env::temp_dir().join(format!("dotcub_cpp_{}_{}", std::process::id(), stamp));
+
+				let src_path = if std::path::Path::new(&input_str).exists() {
+					std::path::PathBuf::from(&input_str)
+				} else {
+					std::fs::write(&tmp_cpp, input_str.as_bytes())
+						.map_err(|e| format!("[ERROR|{}]: Cannot write temp C++ file: {}", line, e))?;
+					tmp_cpp.clone()
+				};
+
+				let compile = Self::run_external_cmd(
+					"g++",
+					&[
+						src_path.to_string_lossy().to_string(),
+						"-o".to_string(),
+						tmp_bin.to_string_lossy().to_string(),
+					],
+					line,
+				);
+				if tmp_cpp.exists() {
+					let _ = std::fs::remove_file(&tmp_cpp);
+				}
+				compile?;
+
+				let run_res = Self::run_external_cmd(&tmp_bin.to_string_lossy(), &[], line);
+				if tmp_bin.exists() {
+					let _ = std::fs::remove_file(&tmp_bin);
+				}
+				run_res
 			}
 			"sendConsole" => {
 				let msg = if !args.is_empty() {

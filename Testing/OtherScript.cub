@@ -1,0 +1,21 @@
+var pyOut = runPyScript([[
+print("Hello from Python")
+print(2 + 3)
+]])
+print(pyOut)
+
+var rsOut = runRsScript([[
+fn main() {
+    println!("Hello from Rust!");
+}
+]])
+print(rsOut)
+
+var cpOut = runCpScript([[
+#include <iostream>
+int main() {
+    std::cout << "Hello from C++!" << std::endl;
+    return 0;
+}
+]])
+print(cpOut)

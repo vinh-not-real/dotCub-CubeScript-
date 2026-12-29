@@ -865,6 +865,48 @@ impl Interpreter {
 				std::thread::sleep(std::time::Duration::from_secs_f64(secs));
 				Ok(Value::Null)
 			}
+			"sum" => {
+				if args.is_empty() {
+					return Err(format!("[ERROR|{}]: sum needs at least 1 argument", line));
+				}
+
+				let mut has_float = false;
+				let mut int_acc: i64 = 0;
+				let mut float_acc: f64 = 0.0;
+
+				for arg in args {
+					match self.eval_expr(arg)? {
+						Value::Int(i) => {
+							if has_float {
+								float_acc += i as f64;
+							} else {
+								int_acc = int_acc
+									.checked_add(i)
+									.ok_or_else(|| format!("[ERROR|{}]: Integer overflow in sum", line))?;
+							}
+						}
+						Value::Float(f) => {
+							if !has_float {
+								float_acc = int_acc as f64;
+								has_float = true;
+							}
+							float_acc += f;
+						}
+						_ => {
+							return Err(format!(
+								"[ERROR|{}]: sum only accepts Int or Float arguments",
+								line
+							));
+						}
+					}
+				}
+
+				if has_float {
+					Ok(Value::Float(float_acc))
+				} else {
+					Ok(Value::Int(int_acc))
+				}
+			}
 			_ => {
 				if let Some(Value::Function { params, body }) = self.env.get(name).cloned() {
 					self.call_user_function(&params, &body, args, None)

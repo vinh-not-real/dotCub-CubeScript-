@@ -1,6 +1,11 @@
 var name
 var call
 
+print(runPyScript([[
+import os
+os.system("cls" if os.name == "nt" else "clear")
+]]))
+
 print("Hello there, have you read this")
 wait(1.5)
 callInput("If you read, what your name: ", name)

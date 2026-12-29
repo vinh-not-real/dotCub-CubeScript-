@@ -1,0 +1,17 @@
+var x;
+var y
+var z
+
+input("Please type X: ", x)
+if typeOf(x) != "Int" and typeOf(x) != "Float" then x = 1 sendConsole("Wrong value, assign to 1", "WARN") end
+input("Please type Y: ", y)
+if typeOf(y) != "Int" and typeOf(y) != "Float" then y = 1 sendConsole("Wrong value, assign to 1", "WARN") end
+input("Please type z(optional): ", z)
+
+if typeOf(z) != "Int" and typeOf(z) != "Float" then
+	sendConsole("No z given or wrong value", "WARN")
+	wait(2)
+	print("sum of x,y = "..sum(x, y))
+else
+	print("sum of x,y,z = "..sum(x,y,z))
+end

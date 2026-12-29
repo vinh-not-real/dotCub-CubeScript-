@@ -7,6 +7,61 @@ fn print_version() {
     println!("dotcub {}", env!("CARGO_PKG_VERSION"));
 }
 
+fn extensions_dir() -> Result<std::path::PathBuf, String> {
+    if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+        if cfg!(target_os = "windows") {
+            return Ok(std::path::PathBuf::from(local_app_data)
+                .join("dotcub")
+                .join("extensions"));
+        }
+    }
+
+    let home = std::env::var("HOME")
+        .map_err(|_| "Cannot determine HOME directory for extensions".to_string())?;
+    Ok(std::path::PathBuf::from(home)
+        .join(".local/share/dotcub/extensions"))
+}
+
+fn install_cube_extension(file_arg: Option<&String>) -> Result<(), String> {
+    let Some(raw_path) = file_arg else {
+        return Err("Usage: dotcub install <path/to/file.cube>".to_string());
+    };
+
+    let src_path = std::path::PathBuf::from(raw_path);
+    if !src_path.exists() || !src_path.is_file() {
+        return Err(format!("Extension file not found: '{}'", src_path.display()));
+    }
+
+    let is_cube = src_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|e| e.eq_ignore_ascii_case("cube"))
+        .unwrap_or(false);
+
+    if !is_cube {
+        return Err(format!(
+            "Expected a .cube extension file, got: '{}'",
+            src_path.display()
+        ));
+    }
+
+    let file_name = src_path
+        .file_name()
+        .ok_or_else(|| "Invalid file name".to_string())?;
+
+    let ext_dir = extensions_dir()?;
+    std::fs::create_dir_all(&ext_dir)
+        .map_err(|e| format!("Cannot create extensions directory '{}': {}", ext_dir.display(), e))?;
+
+    let dest_path = ext_dir.join(file_name);
+    std::fs::copy(&src_path, &dest_path)
+        .map_err(|e| format!("Failed to install extension to '{}': {}", dest_path.display(), e))?;
+
+    println!("Installed extension: {}", dest_path.display());
+    Ok(())
+}
+
+
 fn fetch_latest_github_tag(owner: &str, repo: &str) -> Option<String> {
     let url = format!("https://api.github.com/repos/{}/{}/releases/latest", owner, repo);
     let output = std::process::Command::new("curl")
@@ -190,6 +245,13 @@ fn main() {
         match first.as_str() {
             "-v" | "--version" => {
                 print_version();
+                return;
+            }
+			"install" => {
+                if let Err(err) = install_cube_extension(args.get(1)) {
+                    eprintln!("[ERROR]: {}", err);
+                    std::process::exit(1);
+                }
                 return;
             }
             "--remove" => {

@@ -1,0 +1,21 @@
+var ext
+
+func ext:roll(sides)
+	var env_val = osEnv("RANDOM")
+	if typeOf(env_val) == "Null" then
+		env_val = osEnv("RANDOM")
+	end
+	
+	var seed = 0
+	if typeOf(env_val) == "Str" then
+		var raw = env_val
+		seed = sum(1, len(raw))
+	else
+		seed = 42
+	end
+	
+	var result = seed % sides + 1
+	return result
+end
+
+return ext

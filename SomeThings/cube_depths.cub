@@ -1,0 +1,834 @@
+-- ============================================================
+--  CUBE DEPTHS
+--  A longer text adventure in CubeScript / dotCub
+--  Target playtime: 5-6 minutes (normal pace, not speedrun)
+-- ============================================================
+
+print("================================================")
+print("                 C U B E   D E P T H S")
+print("          A text adventure in CubeScript")
+print("================================================")
+print("")
+wait(0.8)
+
+print("Long ago, twin planets of fire and ice orbited a golden path.")
+print("Then the path shattered. Cubes of pure void fell into the world.")
+print("You are one of the few who still walk the broken tiles.")
+print("")
+wait(1.5)
+
+var playerName
+input("What is your name, walker? ", playerName)
+if playerName == "" then
+	playerName = "Nameless"
+end
+
+print("")
+print("The void answers: Welcome, " .. playerName .. ".")
+print("A cold amber light flickers ahead...")
+print("")
+wait(1.2)
+
+-- ===== Player stats =====
+var hp = 100
+var maxHp = 100
+var gold = 15
+var score = 0
+var alive = true
+var hasKey = false
+var hasPotion = false
+var hasShard = false
+var hasMap = false
+var hasCharm = false
+var weapon = 0
+var defense = 0
+var kills = 0
+var storyFlag = 0
+var skipBoss = false
+
+print("------------------------------------------------")
+print("HP " .. hp .. "/" .. maxHp .. "  |  Gold " .. gold .. "  |  Score " .. score)
+print("------------------------------------------------")
+print("")
+
+-- ============================================================
+--  FLOOR 1 - The Broken Gate
+-- ============================================================
+print("=== FLOOR 1: The Broken Gate ===")
+print("")
+print("You stand before a collapsed arch of black stone.")
+print("Amber tiles pulse faintly under your feet.")
+print("Three paths open before you:")
+print("")
+print("1) Follow the brightest amber path (safer)")
+print("2) Cut through the dark side corridor (riskier)")
+print("3) Search the rubble first")
+var choice1
+input("> ", choice1)
+
+if choice1 == 1 or choice1 == "1" then
+	print("")
+	print("You follow the warm light. The path is quiet.")
+	print("You find a small pouch of coins.")
+	gold = gold + 12
+	score = score + 15
+	print("(+12 gold)")
+	wait(1)
+elseif choice1 == 2 or choice1 == "2" then
+	print("")
+	print("The corridor is cold. Something scrapes ahead...")
+	print("")
+	print("!!! A Void Cube scrapes toward you !!!")
+	var eHp = 28
+	var eDmg = 7
+	while eHp > 0 and alive do
+		print("")
+		print("Enemy HP: " .. eHp)
+		print("1) Attack  2) Defend  3) Use potion")
+		var c
+		input("Action: ", c)
+		if c == 1 or c == "1" then
+			var dmg = 11 + weapon
+			eHp = eHp - dmg
+			print("You hit for " .. dmg .. " damage.")
+			if eHp > 0 then
+				var taken = eDmg - defense
+				if taken < 1 then
+					taken = 1
+				end
+				hp = hp - taken
+				print("It hits back for " .. taken .. " damage.")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+				end
+			end
+		elseif c == 2 or c == "2" then
+			var taken = eDmg / 2
+			if taken < 1 then
+				taken = 1
+			end
+			taken = taken - defense
+			if taken < 1 then
+				taken = 1
+			end
+			hp = hp - taken
+			print("You guard. Damage reduced to " .. taken .. ".")
+			if hp <= 0 then
+				hp = 0
+				alive = false
+			end
+		elseif (c == 3 or c == "3") and hasPotion then
+			hasPotion = false
+			hp = hp + 35
+			if hp > maxHp then
+				hp = maxHp
+			end
+			print("You drink the potion. HP: " .. hp)
+		else
+			print("You hesitate. The cube strikes!")
+			hp = hp - eDmg
+			if hp <= 0 then
+				hp = 0
+				alive = false
+			end
+		end
+	end
+	if alive then
+		print("The Void Cube shatters into dust.")
+		gold = gold + 18
+		score = score + 40
+		kills = kills + 1
+		print("(+18 gold)")
+	end
+	wait(1)
+else
+	print("")
+	print("You dig through the rubble carefully...")
+	wait(1.2)
+	print("You find a cracked healing potion and a rusty knife.")
+	hasPotion = true
+	weapon = weapon + 3
+	score = score + 20
+	print("(Obtained: Potion + Rusty Knife [+3 ATK])")
+	wait(1)
+end
+
+if alive == false then
+	print("")
+	print("*** YOU FELL AT THE GATE ***")
+	print("Final Score: " .. score)
+	print("Thanks for playing Cube Depths.")
+end
+
+-- ============================================================
+--  FLOOR 2 - Echo Hall
+-- ============================================================
+if alive then
+	print("")
+	print("------------------------------------------------")
+	print("HP " .. hp .. "/" .. maxHp .. "  |  Gold " .. gold .. "  |  Score " .. score)
+	print("------------------------------------------------")
+	print("")
+	print("=== FLOOR 2: Echo Hall ===")
+	print("")
+	print("The hall is filled with soft whispering.")
+	print("An old figure in a tattered cloak sits near a cold fire.")
+	print("He looks up as you approach.")
+	print("")
+	print("Another walker... rare these days.")
+	print("1) Talk to him")
+	print("2) Ignore and move on")
+	print("3) Ask about the cubes")
+	var choice2
+	input("> ", choice2)
+
+	if choice2 == 1 or choice2 == "1" or choice2 == 3 or choice2 == "3" then
+		print("")
+		print("The old man smiles faintly.")
+		print("The cubes fell when the golden path broke.")
+		print("Some still hold pieces of the old world.")
+		print("Bring me a Crystal Shard and I will trade.")
+		print("")
+		print("He hands you a rough map of the lower floors.")
+		hasMap = true
+		score = score + 25
+		storyFlag = 1
+		print("(Obtained: Rough Map)")
+		wait(1.5)
+		print("Also... be careful of the Cube Warden on floor 4.")
+		wait(1)
+	else
+		print("")
+		print("You walk past without a word. The whispers grow louder.")
+		wait(0.8)
+	end
+
+	print("")
+	print("Further ahead, two doors stand side by side.")
+	print("1) Left door (marked with ice symbols)")
+	print("2) Right door (marked with fire symbols)")
+	var door
+	input("Which door? ", door)
+
+	if door == 1 or door == "1" then
+		print("")
+		print("Cold air washes over you. An Ice Cube blocks the way!")
+		var eHp = 40
+		var eDmg = 9
+		while eHp > 0 and alive do
+			print("")
+			print("Enemy HP: " .. eHp)
+			print("1) Attack  2) Defend  3) Potion")
+			var c
+			input("Action: ", c)
+			if c == 1 or c == "1" then
+				var dmg = 11 + weapon
+				eHp = eHp - dmg
+				print("You hit for " .. dmg .. ".")
+				if eHp > 0 then
+					var taken = eDmg - defense
+					if taken < 1 then
+						taken = 1
+					end
+					hp = hp - taken
+					print("Frost hits for " .. taken .. ".")
+					if hp <= 0 then
+						hp = 0
+						alive = false
+					end
+				end
+			elseif c == 2 or c == "2" then
+				var taken = eDmg / 2
+				if taken < 1 then
+					taken = 1
+				end
+				hp = hp - taken
+				print("You guard. Take " .. taken .. " damage.")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+				end
+			elseif (c == 3 or c == "3") and hasPotion then
+				hasPotion = false
+				hp = hp + 35
+				if hp > maxHp then
+					hp = maxHp
+				end
+				print("Potion used. HP: " .. hp)
+			else
+				print("Missed turn!")
+				hp = hp - eDmg
+				if hp <= 0 then
+					hp = 0
+					alive = false
+				end
+			end
+		end
+		if alive then
+			print("The Ice Cube cracks and melts.")
+			gold = gold + 22
+			score = score + 50
+			kills = kills + 1
+			print("You find a small ice charm. Defense +2.")
+			defense = defense + 2
+			hasCharm = true
+			print("(+22 gold, Charm obtained)")
+		end
+	else
+		print("")
+		print("Heat radiates from the doorway. A Fire Cube waits!")
+		var eHp = 38
+		var eDmg = 11
+		while eHp > 0 and alive do
+			print("")
+			print("Enemy HP: " .. eHp)
+			print("1) Attack  2) Defend  3) Potion")
+			var c
+			input("Action: ", c)
+			if c == 1 or c == "1" then
+				var dmg = 11 + weapon
+				eHp = eHp - dmg
+				print("You hit for " .. dmg .. ".")
+				if eHp > 0 then
+					var taken = eDmg - defense
+					if taken < 1 then
+						taken = 1
+					end
+					hp = hp - taken
+					print("Flame hits for " .. taken .. ".")
+					if hp <= 0 then
+						hp = 0
+						alive = false
+					end
+				end
+			elseif c == 2 or c == "2" then
+				var taken = eDmg / 2
+				if taken < 1 then
+					taken = 1
+				end
+				hp = hp - taken
+				print("You guard. Take " .. taken .. " damage.")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+				end
+			elseif (c == 3 or c == "3") and hasPotion then
+				hasPotion = false
+				hp = hp + 35
+				if hp > maxHp then
+					hp = maxHp
+				end
+				print("Potion used. HP: " .. hp)
+			else
+				print("Missed turn!")
+				hp = hp - eDmg
+				if hp <= 0 then
+					hp = 0
+					alive = false
+				end
+			end
+		end
+		if alive then
+			print("The Fire Cube burns out.")
+			gold = gold + 25
+			score = score + 55
+			kills = kills + 1
+			print("You find a heated shard. Attack +4.")
+			weapon = weapon + 4
+			print("(+25 gold, Weapon improved)")
+		end
+	end
+	wait(1)
+end
+
+if alive == false then
+	print("")
+	print("*** YOU FELL IN ECHO HALL ***")
+	print("Final Score: " .. score)
+	print("Thanks for playing Cube Depths.")
+end
+
+-- ============================================================
+--  FLOOR 3 - Merchant and Rest
+-- ============================================================
+if alive then
+	print("")
+	print("------------------------------------------------")
+	print("HP " .. hp .. "/" .. maxHp .. "  |  Gold " .. gold .. "  |  Score " .. score)
+	print("------------------------------------------------")
+	print("")
+	print("=== FLOOR 3: The Quiet Market ===")
+	print("")
+	print("A small camp of survivors has set up here.")
+	print("A merchant waves you over.")
+	print("")
+	print("Anything you need, walker?")
+	print("")
+	print("1) Buy Potion (20 gold) - restore 40 HP")
+	print("2) Buy Iron Blade (35 gold) - +6 ATK")
+	print("3) Buy Leather Guard (30 gold) - +4 DEF")
+	print("4) Rest free (recover 20 HP)")
+	print("5) Leave without buying")
+	var shop
+	input("Choice: ", shop)
+
+	if shop == 1 or shop == "1" then
+		if gold >= 20 then
+			gold = gold - 20
+			hasPotion = true
+			print("You bought a potion.")
+		else
+			print("Not enough gold.")
+		end
+	elseif shop == 2 or shop == "2" then
+		if gold >= 35 then
+			gold = gold - 35
+			weapon = weapon + 6
+			print("You equipped an Iron Blade. ATK improved.")
+		else
+			print("Not enough gold.")
+		end
+	elseif shop == 3 or shop == "3" then
+		if gold >= 30 then
+			gold = gold - 30
+			defense = defense + 4
+			print("You put on Leather Guard. DEF improved.")
+		else
+			print("Not enough gold.")
+		end
+	elseif shop == 4 or shop == "4" then
+		hp = hp + 20
+		if hp > maxHp then
+			hp = maxHp
+		end
+		print("You rest by the fire. HP: " .. hp)
+	else
+		print("You nod and move on.")
+	end
+	wait(1.2)
+
+	print("")
+	print("As you leave the camp, a child runs up.")
+	print("I lost my crystal in the next room...")
+	print("1) Promise to look for it")
+	print("2) Give 10 gold instead")
+	print("3) Walk away")
+	var child
+	input("> ", child)
+
+	if child == 1 or child == "1" then
+		print("Thank you! Be careful...")
+		storyFlag = storyFlag + 1
+		score = score + 15
+	elseif child == 2 or child == "2" then
+		if gold >= 10 then
+			gold = gold - 10
+			print("The child smiles and runs back.")
+			score = score + 10
+		else
+			print("You do not have enough. The child looks disappointed.")
+		end
+	else
+		print("You leave without a word.")
+	end
+	wait(1)
+end
+
+-- ============================================================
+--  FLOOR 4 - The Warden
+-- ============================================================
+if alive then
+	print("")
+	print("------------------------------------------------")
+	print("HP " .. hp .. "/" .. maxHp .. "  |  Gold " .. gold .. "  |  Score " .. score)
+	print("------------------------------------------------")
+	print("")
+	print("=== FLOOR 4: Warden Corridor ===")
+	print("")
+	print("The air grows heavy. A massive figure blocks the passage.")
+	print("The Cube Warden turns its glowing eye toward you.")
+	print("")
+	if hasMap then
+		print("(Your map marks a weak point on its left side.)")
+		print("You feel more confident.")
+		weapon = weapon + 2
+	end
+	print("")
+	print("!!! CUBE WARDEN ENGAGES !!!")
+	var eHp = 75
+	var eDmg = 14
+	var turn = 0
+
+	while eHp > 0 and alive do
+		turn = turn + 1
+		print("")
+		print("Warden HP: " .. eHp .. "  |  Your HP: " .. hp)
+		print("1) Attack  2) Defend  3) Potion  4) Special")
+		var c
+		input("Action: ", c)
+
+		if c == 1 or c == "1" then
+			var dmg = 12 + weapon
+			eHp = eHp - dmg
+			print("You strike for " .. dmg .. " damage!")
+			if eHp > 0 then
+				var taken = eDmg - defense
+				if taken < 1 then
+					taken = 1
+				end
+				hp = hp - taken
+				print("The Warden counters for " .. taken .. ".")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+				end
+			end
+		elseif c == 2 or c == "2" then
+			var taken = eDmg / 2
+			if taken < 1 then
+				taken = 1
+			end
+			taken = taken - defense
+			if taken < 1 then
+				taken = 1
+			end
+			hp = hp - taken
+			print("You brace. Take " .. taken .. " damage.")
+			if hp <= 0 then
+				hp = 0
+				alive = false
+			end
+		elseif (c == 3 or c == "3") and hasPotion then
+			hasPotion = false
+			hp = hp + 40
+			if hp > maxHp then
+				hp = maxHp
+			end
+			print("Potion restored you to " .. hp .. " HP.")
+		elseif c == 4 or c == "4" then
+			if hasCharm and turn >= 2 then
+				print("Your ice charm flares! You freeze the Warden briefly.")
+				var dmg = 18 + weapon
+				eHp = eHp - dmg
+				print("Critical hit for " .. dmg .. "!")
+			else
+				print("Nothing happens. You lose the turn.")
+				var taken = eDmg - defense
+				if taken < 1 then
+					taken = 1
+				end
+				hp = hp - taken
+				if hp <= 0 then
+					hp = 0
+					alive = false
+				end
+			end
+		else
+			print("You falter. The Warden hits hard.")
+			hp = hp - eDmg
+			if hp <= 0 then
+				hp = 0
+				alive = false
+			end
+		end
+	end
+
+	if alive then
+		print("")
+		print("The Cube Warden collapses. Its core dims.")
+		print("From the remains you take a heavy key and a Crystal Shard.")
+		hasKey = true
+		hasShard = true
+		gold = gold + 40
+		score = score + 100
+		kills = kills + 1
+		print("(+40 gold, Key + Crystal Shard obtained)")
+		wait(1.5)
+	end
+end
+
+if alive == false then
+	print("")
+	print("*** THE WARDEN CLAIMED YOU ***")
+	print("Final Score: " .. score)
+	print("Thanks for playing Cube Depths.")
+end
+
+-- ============================================================
+--  FLOOR 5 - Crossroads
+-- ============================================================
+if alive then
+	print("")
+	print("------------------------------------------------")
+	print("HP " .. hp .. "/" .. maxHp .. "  |  Gold " .. gold .. "  |  Score " .. score)
+	print("------------------------------------------------")
+	print("")
+	print("=== FLOOR 5: The Crossroads ===")
+	print("")
+	print("You can return to the old man with the shard,")
+	print("or push deeper toward the final chamber.")
+	print("")
+	print("1) Return to the old man (story path)")
+	print("2) Continue downward immediately")
+	var path
+	input("> ", path)
+
+	if path == 1 or path == "1" then
+		print("")
+		print("You climb back. The old man sees the shard and stands.")
+		print("You actually brought it...")
+		wait(1)
+		print("He presses the shard into a small amulet and hands it to you.")
+		print("This will protect you against the final cube.")
+		defense = defense + 5
+		score = score + 60
+		print("(Amulet obtained: +5 DEF)")
+		wait(1.2)
+		if storyFlag >= 1 then
+			print("He also gives you a second potion from his pack.")
+			hasPotion = true
+			print("(Potion obtained)")
+		end
+		wait(1)
+	else
+		print("")
+		print("You decide not to waste time. The descent continues.")
+		score = score + 10
+		wait(0.8)
+	end
+
+	print("")
+	print("You find a quiet alcove and rest briefly.")
+	hp = hp + 15
+	if hp > maxHp then
+		hp = maxHp
+	end
+	print("HP recovered to " .. hp .. ".")
+	wait(1)
+end
+
+-- ============================================================
+--  FLOOR 6 - Puzzle door
+-- ============================================================
+if alive then
+	print("")
+	print("------------------------------------------------")
+	print("HP " .. hp .. "/" .. maxHp .. "  |  Gold " .. gold .. "  |  Score " .. score)
+	print("------------------------------------------------")
+	print("")
+	print("=== FLOOR 6: The Locked Heart ===")
+	print("")
+	print("A massive sealed door blocks the way.")
+	print("Three symbols glow on its surface: Fire, Ice, Void.")
+	print("")
+	print("You must choose the correct sequence.")
+	print("Hint from the whispers: First cold, then heat, then silence.")
+	print("")
+	print("Enter the sequence as numbers (example: 213)")
+	print("1 = Fire   2 = Ice   3 = Void")
+	var code
+	input("Sequence: ", code)
+
+	if code == 213 or code == "213" then
+		print("")
+		print("The symbols align. The door opens with a deep hum.")
+		score = score + 40
+		print("(Correct sequence! +40 score)")
+	else
+		print("")
+		print("Wrong sequence. A shock runs through the door.")
+		hp = hp - 18
+		print("You take 18 damage. HP: " .. hp)
+		if hp <= 0 then
+			hp = 0
+			alive = false
+		else
+			print("The door still opens, but you are weakened.")
+			score = score + 10
+		end
+	end
+	wait(1.2)
+end
+
+if alive == false then
+	print("")
+	print("*** THE DOOR CLAIMED YOU ***")
+	print("Final Score: " .. score)
+	print("Thanks for playing Cube Depths.")
+end
+
+-- ============================================================
+--  FINAL BOSS - Cube Heart
+-- ============================================================
+if alive then
+	print("")
+	print("------------------------------------------------")
+	print("HP " .. hp .. "/" .. maxHp .. "  |  Gold " .. gold .. "  |  Score " .. score)
+	print("------------------------------------------------")
+	print("")
+	print("=== FINAL CHAMBER ===")
+	print("")
+	print("In the center floats a massive cube of pure void and light.")
+	print("It is the Cube Heart - the last echo of the broken path.")
+	print("")
+	wait(1.5)
+	print("It speaks without a voice:")
+	print("Walker... will you shatter me, or join the silence?")
+	print("")
+	print("1) Fight - end the cycle")
+	print("2) Try to reason (risky)")
+	var finalChoice
+	input("> ", finalChoice)
+
+	if finalChoice == 2 or finalChoice == "2" then
+		print("")
+		print("You lower your weapon and speak.")
+		wait(1)
+		if hasShard and storyFlag >= 1 then
+			print("The Cube Heart pauses. The amulet and shard resonate.")
+			print("Perhaps another path remains.")
+			print("")
+			print("It dissolves into soft light.")
+			print("You feel the golden path begin to mend, just a little.")
+			score = score + 200
+			gold = gold + 80
+			print("")
+			print("****************************************")
+			print("        PEACEFUL ENDING UNLOCKED")
+			print("****************************************")
+			print("Score bonus applied.")
+			skipBoss = true
+		else
+			print("The Cube Heart does not listen.")
+			print("Words without weight.")
+			print("It attacks!")
+			skipBoss = false
+		end
+	else
+		skipBoss = false
+	end
+
+	if skipBoss == false then
+		print("")
+		print("!!! CUBE HEART AWAKENS !!!")
+		var eHp = 110
+		var eDmg = 17
+		var phase = 1
+
+		while eHp > 0 and alive do
+			print("")
+			print("Cube Heart HP: " .. eHp .. "  |  Your HP: " .. hp)
+			if eHp < 55 and phase == 1 then
+				phase = 2
+				print("The Heart fractures! Its attacks grow stronger.")
+				eDmg = eDmg + 4
+			end
+			print("1) Attack  2) Defend  3) Potion")
+			var c
+			input("Action: ", c)
+
+			if c == 1 or c == "1" then
+				var dmg = 13 + weapon
+				eHp = eHp - dmg
+				print("You hit for " .. dmg .. "!")
+				if eHp > 0 then
+					var taken = eDmg - defense
+					if taken < 1 then
+						taken = 1
+					end
+					hp = hp - taken
+					print("Void energy hits for " .. taken .. ".")
+					if hp <= 0 then
+						hp = 0
+						alive = false
+					end
+				end
+			elseif c == 2 or c == "2" then
+				var taken = eDmg / 2
+				if taken < 1 then
+					taken = 1
+				end
+				taken = taken - defense
+				if taken < 1 then
+					taken = 1
+				end
+				hp = hp - taken
+				print("You guard. Take " .. taken .. ".")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+				end
+			elseif (c == 3 or c == "3") and hasPotion then
+				hasPotion = false
+				hp = hp + 45
+				if hp > maxHp then
+					hp = maxHp
+				end
+				print("Potion used. HP: " .. hp)
+			else
+				print("You miss the opening. Full damage!")
+				hp = hp - eDmg
+				if hp <= 0 then
+					hp = 0
+					alive = false
+				end
+			end
+		end
+
+		if alive then
+			print("")
+			print("The Cube Heart shatters into a rain of light and shadow.")
+			print("Silence falls. Then a single amber tile lights up under your feet.")
+			score = score + 180
+			gold = gold + 60
+			kills = kills + 1
+			print("")
+			print("****************************************")
+			print("          VICTORY - PATH REBORN")
+			print("****************************************")
+		end
+	end
+end
+
+-- ============================================================
+--  ENDING
+-- ============================================================
+print("")
+print("================================================")
+print("                 JOURNEY END")
+print("================================================")
+print("")
+print("Name:   " .. playerName)
+print("HP:     " .. hp .. "/" .. maxHp)
+print("Gold:   " .. gold)
+print("Kills:  " .. kills)
+print("Score:  " .. score)
+print("")
+
+if alive then
+	if hasShard and storyFlag >= 1 then
+		print("You walk back toward the surface.")
+		print("Somewhere far above, the twin planets still turn.")
+		print("The path is not whole... but it is no longer broken.")
+		print("")
+		print("Thank you for walking the depths, " .. playerName .. ".")
+	else
+		print("You stand among the remains of the Cube Heart.")
+		print("The golden path flickers once, then steadies.")
+		print("")
+		print("You have given the world a little more time.")
+		print("Thank you for playing, " .. playerName .. ".")
+	end
+else
+	print("The void closes around you.")
+	print("Another walker falls. The cubes remain.")
+	print("")
+	print("Final Score: " .. score)
+	print("Perhaps next time the path will hold.")
+end
+
+print("")
+print("Made with CubeScript / dotCub")
+print("Playtime target: 5-6 minutes (normal pace)")
+print("================================================")

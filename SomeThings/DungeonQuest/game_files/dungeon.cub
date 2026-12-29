@@ -1,0 +1,726 @@
+-- ============================================================================
+-- CUBE QUEST - HÀNH TRÌNH TRONG HANG ĐỘNG MA QUỶ
+-- RPG Text Adventure kéo dài ~5-6 phút chơi bình thường
+-- Sử dụng ngôn ngữ CubeScript (.cub)
+-- ============================================================================
+
+print("")
+print("========================================")
+print("         C U B E   Q U E S T")
+print("    Hành Trình Trong Hang Động Ma Quỷ")
+print("========================================")
+print("")
+wait(2)
+
+var player_name
+input("Nhập tên nhân vật của bạn: ", player_name)
+
+if player_name == "" then
+	player_name = "Chiến Binh"
+end
+
+print("")
+print("Chào mừng, " .. player_name .. "!")
+print("Bạn thức dậy trong hang động tối tăm...")
+print("Có một hành trình nguy hiểm đang chờ phía trước.")
+print("Mục tiêu: Tìm Trái Tim Dragongate và sống sót!")
+print("")
+wait(2)
+
+-- ==================== GAME STATE ====================
+
+var hp = 100
+var max_hp = 100
+var gold = 0
+var score = 0
+var potion_count = 0
+var level = 1
+var has_sword = false
+var has_shield = false
+var has_artifact = false
+var game_over = false
+
+-- ==================== UTILITY FUNCTIONS ====================
+
+func clear_screen()
+	print(runPyScript([[
+import os; os.system("cls" if os.name=="nt" else "clear")
+]]))
+end
+
+func show_status()
+	draw_border()
+	print("HP: " .. hp .. "/" .. max_hp)
+	print("Vàng: " .. gold)
+	print("Bình máu: " .. potion_count)
+	print("Cấp: " .. level)
+	if has_sword then print("** Gươm huyền thoại **") end
+	if has_shield then print("** Khiên ma thuật **") end
+	if has_artifact then print("** Vật tổ cổ xưa **") end
+	draw_border()
+end
+
+func draw_border()
+	print("----------------------------------------")
+end
+
+func wait_print(text, delay)
+	wait(delay)
+	print(text)
+end
+
+-- ==================== PLAYER CLASSES ====================
+
+func choose_class()
+	clear_screen()
+	print("=== TẠO NHÂN VẬT ===")
+	print("")
+	
+	print("[1] Chiến Binh (Warrior)")
+	print("   HP: 120 | ATK: 15 | DEF: 8")
+	print("")
+	print("[2] Pháp Sư (Mage)")
+	print("   HP: 90 | ATK: 18 | DEF: 3")
+	print("")
+	print("[3] Đạo Chích (Rogue)")
+	print("   HP: 100 | ATK: 14 | DEF: 5")
+	print("")
+	
+	var class_input
+	input("Chọn lớp (1/2/3): ", class_input)
+	
+	if class_input == 1 or class_input == "1" then
+		hp = 120
+		max_hp = 120
+	elseif class_input == 2 or class_input == "2" then
+		hp = 90
+		max_hp = 90
+	elseif class_input == 3 or class_input == "3" then
+		hp = 100
+		max_hp = 100
+	else
+		hp = 120
+		max_hp = 120
+		print("(Mặc định: Chiến Binh)")
+	end
+	
+	potion_count = 2
+	print("")
+	wait_print(player_name .. " đã sẵn sàng!", 1.5)
+	print("Hành trình bắt đầu...")
+	print("")
+	wait(2)
+end
+
+-- ==================== DICE ROLLING ====================
+
+func roll_dice(sides)
+	var result = 1
+	var attempts = 0
+	
+	repeat
+		result = 1
+		attempts = attempts + 1
+	until attempts >= 3
+		
+	return result
+end
+
+-- ==================== COMBAT SYSTEM ====================
+
+func combat(enemy_name, enemy_hp_val, enemy_atk_val, enemy_def_val, boss_flag)
+	local ehp = enemy_hp_val
+	local eatk = enemy_atk_val
+	local edef = enemy_def_val
+	
+	if boss_flag then
+		print("")
+		draw_border()
+		print("*** BOSS FIGHT ***")
+		draw_border()
+		print("")
+		print(enemy_name .. " xuất hiện!")
+		print("Đây là kẻ thù mạnh nhất!")
+	else
+		print("")
+		draw_border()
+		print("--- ENCOUNTER ---")
+		draw_border()
+		print("")
+		print(enemy_name .. " chặn đường bạn!")
+	end
+	
+	print("Enemy HP: " .. ehp)
+	print("Enemy ATK: " .. eatk)
+	print("Enemy DEF: " .. edef)
+	print("")
+	
+	while ehp > 0 and hp > 0 do
+		show_status()
+		
+		print("[A] Tấn công")
+		print("[B] Phòng thủ")
+		
+		if potion_count > 0 then
+			print("[H] Uống bình máu (" .. potion_count .. ")")
+		end
+		
+		print("")
+		var choice
+		input("Hành động của bạn (A/B/H): ", choice)
+		
+		var pdmg = 0
+		var edmg = 0
+		
+		if choice == "a" or choice == "attack" then
+			dice_roll = roll_dice(6)
+			base_damage = eatk - edef
+			
+			if base_damage < 1 then
+				base_damage = 1
+			end
+			
+			damage_done = dice_roll + base_damage
+			
+			crit_roll = roll_dice(20)
+			
+			if crit_roll >= 18 then
+				pdmg = damage_done * 2
+				print("CRITICAL HIT!!! Sát thương gấp đôi!")
+			else
+				pdmg = damage_done
+			end
+			
+			ehp = ehp - pdmg
+			
+			print("Bạn tấn công! (" .. pdmg .. " DMG)")
+			
+			if ehp <= 0 then
+				break
+			end
+			
+		elseif choice == "b" or choice == "defend" then
+			print("Bạn phòng thủ!")
+			
+			reduced_atk = eatk - edef
+			
+			if reduced_atk < 1 then
+				reduced_atk = 1
+			end
+			
+			edmg = reduced_atk / 2
+			
+			if edmg < 1 then
+				edmg = 1
+			end
+			
+			hp = hp - edmg
+			
+			print("Quái nhận ít sát thương (-" .. edmg .. " HP)")
+			
+			if hp <= 0 then
+				hp = 0
+				game_over = true
+				break
+			end
+			
+		elseif choice == "h" or choice == "heal" then
+			if potion_count > 0 then
+				potion_count = potion_count - 1
+				var heal_amount = 30
+				
+				hp = hp + heal_amount
+				
+				if hp > max_hp then
+					hp = max_hp
+				end
+				
+				print("Uống bình hồi máu! (+" .. heal_amount .. " HP)")
+				print("HP còn: " .. hp)
+				
+				edmg = eatk - 5
+				
+				if edmg < 1 then
+					edmg = 1
+				end
+				
+				hp = hp - edmg
+				print("Quái phản kích! (-" .. edmg .. " HP)")
+				
+				if hp <= 0 then
+					hp = 0
+					game_over = true
+					break
+				end
+			else
+				print("Không còn bình máu!")
+				continue
+			end
+		else
+			print("Lựa chọn không hợp lệ!")
+			continue
+		end
+		
+		-- Enemy turn
+		if choice != "b" and choice != "defend" then
+			dice_roll = roll_dice(6)
+			edmg = eatk + dice_roll - 5
+			
+			if edmg < 1 then
+				edmg = 1
+			end
+			
+			hp = hp - edmg
+			print(enemy_name .. " tấn công! (-" .. edmg .. " HP)")
+			
+			if hp <= 0 then
+				hp = 0
+				game_over = true
+				break
+			end
+		end
+		
+		print("")
+		print("Enemy HP: " .. ehp)
+		print("Player HP: " .. hp)
+		print("")
+		
+	end
+	
+	if game_over then
+		print("")
+		draw_border()
+		print("** THẤT BẠI **")
+		draw_border()
+		print("Bạn đã chết trong hang động...")
+		return true
+	end
+	
+	-- Victory
+	print("")
+	draw_border()
+	print("*** CHIẾN THẮNG ***")
+	draw_border()
+	
+	local exp_gain = 10
+	local gold_gain = 5
+	
+	if boss_flag then
+		exp_gain = 50
+		gold_gain = 30
+	end
+	
+	score = score + exp_gain
+	gold = gold + gold_gain
+	
+	print("+" .. exp_gain .. " EXP | +" .. gold_gain .. " vàng")
+	
+	level_check = score / 50
+	
+	if level_check >= level then
+		level_up()
+	end
+	
+	show_status()
+	print("")
+	wait(1)
+	
+	return false
+end
+
+func level_up()
+	level = level + 1
+	var xp_needed = level * 50
+	
+	print("")
+	draw_border()
+	print("*** CẤP NÂNG! ***")
+	draw_border()
+	print("Tới cấp: " .. level)
+	print("MaxHP +20, ATK +5, DEF +3")
+	print("")
+	
+	max_hp = max_hp + 20
+	hp = max_hp
+	gold = gold + 5
+	
+	print("")
+	wait(2)
+end
+
+-- ==================== FLOOR 1: DARK FOREST ====================
+
+func floor_1_forest()
+	clear_screen()
+	print("")
+	draw_border()
+	print("=== SÀN 1: KHU RỪNG U TỐI ===")
+	draw_border()
+	print("")
+	
+	wait_print("Bạn bước vào khu rừng âm u...", 1)
+	print("Cây cối mọc dày đặc, chắn ánh sáng mặt trời.")
+	print("Có tiếng động lạ vang vọng...")
+	print("")
+	
+	var choice
+	input("Lựa chọn (1=Điều tra, 2=Đi vòng qua): ", choice)
+	
+	if choice == 1 or choice == "1" then
+		wait_print("Bạn cẩn thận tiến lại gần...", 1)
+		print("Một CON RÁC nhảy ra từ bụi rậm!")
+		combat("Con Rac", 35, 8, 2, false)
+		if game_over then return end
+		print("Tìm thấy 5 vàng trên người con rac!")
+		gold = gold + 5
+		print("")
+		
+	elif choice == 2 or choice == "2" then
+		wait_print("Bạn đi vòng qua an toàn.", 1)
+		print("Phát hiện 2 bình thuốc bỏ quên!")
+		potion_count = potion_count + 2
+		print("   +2 Bình máu!")
+		print("")
+	end
+	
+	-- Riddle at the end of Floor 1
+	print("Cửa đá đồ sộ hiện ra...")
+	print("Dòng chữ khắc:")
+	print("'Ta không tay nhưng chỉ đường")
+	print("Ta không miệng nhưng kể chuyện'")
+	print("")
+	
+	var riddle_answer
+	input("Trả lời (gợi ý: bản đồ/sách): ", riddle_answer)
+	riddle_lower = riddle_answer
+	
+	if riddle_lower == "ban do" or riddle_lower == "sach" or riddle_lower == "map" or riddle_lower == "book" then
+		print("ĐÚNG! Cửa mở ra!")
+		gold = gold + 10
+		print("+10 vàng thưởng!")
+	else
+		print("SAI!")
+		print("-10 HP vì bẫy!")
+		hp = hp - 10
+		
+		if hp <= 0 then
+			game_over = true
+			print("")
+			draw_border()
+			print("** THẤT BẠI **")
+			draw_border()
+			return
+		end
+	end
+	
+	print("")
+	wait(2)
+end
+
+-- ==================== FLOOR 2: ANCIENT BRIDGE ====================
+
+func floor_2_bridge()
+	clear_screen()
+	print("")
+	draw_border()
+	print("=== SÀN 2: CẦU CỔ ĐIỂN ===")
+	draw_border()
+	print("")
+	
+	wait_print("Cây cầu treo lắc lư vượt vực thẳm.", 1)
+	print("TRICKSTER GIÀ đứng ở giữa cầu!")
+	print("")
+	
+	var trickster_intro
+	input("TRICKSTER: 'Giải câu đố thì qua!' - Nhập để tiếp tục: ", trickster_intro)
+	
+	print("")
+	print("Câu đố:")
+	print("----------")
+	print("Càng ăn càng dài, càng tắt càng ngắn")
+	print("Sống nhờ ánh sáng")
+	print("Tôi là gì?")
+	print("----------")
+	print("")
+	
+	var answer2
+	input("Trả lời: ", answer2)
+	answer2_lower = answer2
+	
+	if answer2_lower == "nen" or answer2_lower == "ne" or answer2_lower == "nến" then
+		print("ĐÚNG! Trickster vui vẻ cho qua!")
+		print("")
+		
+		has_artifact = true
+		print("Trickster tặng VẬT TỔ CỔ XƯA!")
+		print("+5 ATK, +5 DEF, +10 HP")
+		max_hp = max_hp + 10
+		hp = max_hp
+		score = score + 20
+		
+		print("")
+	else
+		print("SAI!")
+		print("-20 HP hình phạt!")
+		hp = hp - 20
+		
+		if hp <= 0 then
+			game_over = true
+			return
+		end
+		
+		print("Vẫn được cho qua...")
+	end
+	
+	print("")
+	wait(2)
+	floor_3_cave()
+end
+
+-- ==================== FLOOR 3: CRYSTAL CAVE ====================
+
+func floor_3_cave()
+	clear_screen()
+	print("")
+	draw_border()
+	print("=== SÀN 3: HANG TINH THỂ ===")
+	draw_border()
+	print("")
+	
+	wait_print("Tinh thể phát sáng khắp nơi...", 1)
+	print("Bạn nhìn thấy:")
+	print("[L] Hầm đen bên trái")
+	print("[R] Lối mòn bên phải")
+	print("[G] Thanh gươm Gray Dane")
+	print("")
+	
+	var cave_choice
+	input("Lựa chọn (L/R/G): ", cave_choice)
+	
+	if cave_choice == "L" or cave_choice == "l" then
+		print("Leo xuống hầm...")
+		combat("Goblin #1", 25, 7, 1, false)
+		if game_over then return end
+		combat("Goblin #2", 25, 7, 1, false)
+		if game_over then return end
+		gold = gold + 15
+		print("Tìm thấy 15 vàng!")
+		
+	elif cave_choice == "R" or cave_choice == "r" then
+		print("Theo lối mòn... Khu vườn bí ẩn!")
+		print("HOA LINH HỒN phát sáng!")
+		potion_count = potion_count + 3
+		print("+3 bình máu!")
+		combat("Ran Doc", 20, 10, 0, false)
+		if game_over then return end
+		
+	elif cave_choice == "G" or cave_choice == "g" then
+		print("Gray Dane - Gươm huyền thoại!")
+		combat("Golem Da", 55, 12, 8, false)
+		if game_over then return end
+		has_sword = true
+		print("+ GƯƠNG GRAY DANE (ATK +15)")
+		
+	else
+		print("Lang thang tìm kiếm...")
+		potion_count = potion_count + 2
+		print("+2 bình máu ngẫu nhiên!")
+	end
+	
+	print("")
+	show_status()
+	print("")
+	wait(2)
+	floor_4_castle()
+end
+
+-- ==================== FLOOR 4: CASTLE ENTRANCE ====================
+
+func floor_4_castle()
+	clear_screen()
+	print("")
+	draw_border()
+	print("=== SÀN 4: CỔ ĐÀI ===")
+	draw_border()
+	print("")
+	
+	wait_print("Dragon Tuan canh gác trên cao...", 1)
+	print("")
+	
+	var castle_choice
+	input("Lựa chọn (1=cửa phụ, 2=đánh lạc hướng): ", castle_choice)
+	
+	if castle_choice == 1 or castle_choice == "1" then
+		print("Lẻn qua cửa phụ thành công!")
+		has_shield = true
+		print("+ KHIÊN MA THUẬT (DEF +10)")
+		
+	elif castle_choice == 2 or castle_choice == "2" then
+		combat("Dragon Tuan", 60, 14, 6, false)
+		if game_over then return end
+		has_shield = true
+		print("Dragon bay đi! Nhận Shield!")
+	else
+		hp = hp - 20
+		print("Do dự! Dragon phun lửa (-20 HP)")
+		if hp <= 0 then
+			game_over = true
+			return
+		end
+	end
+	
+	print("")
+	show_status()
+	print("")
+	wait(2)
+	floor_5_escaltion()
+end
+
+-- ==================== FLOOR 5: FINAL CHALLENGE ====================
+
+func floor_5_escaltion()
+	clear_screen()
+	print("")
+	draw_border()
+	print("=== SÀN 5: THỬ THÁCH CUỐI ===")
+	draw_border()
+	print("")
+	
+	-- Puzzle 1: Altar
+	print("Bàn thờ với ba đèn dầu.")
+	print("Giữ đúng 2 ngọn đèn mới an toàn!")
+	var altar_choice
+	input("Giữ đèn nào (1/2/3): ", altar_choice)
+	
+	if altar_choice == 3 then
+		hp = hp + 20
+		if hp > max_hp then hp = max_hp end
+		print("Hồi phục 20 HP!")
+		print("An toàn!")
+	elseif altar_choice == 1 then
+		potion_count = potion_count + 1
+		print("+1 bình máu!")
+	else
+		hp = hp - 15
+		print("-15 HP bẫy!")
+	end
+	
+	-- Puzzle 2: Merchant Ghost
+	print("")
+	print("Ghost Merchant xuất hiện!")
+	print("1 bình = 10 vàng")
+	var merchant_buy
+	input("Mua gì? (y/n): ", merchant_buy)
+	
+	if merchant_buy == "y" or merchant_buy == "Y" or merchant_buy == "yes" then
+		if gold >= 10 then
+			gold = gold - 10
+			potion_count = potion_count + 2
+			print("+2 bình máu!")
+		else
+			print("Không đủ vàng!")
+		end
+	end
+	
+	print("")
+	show_status()
+	print("")
+	wait(2)
+	floor_6_boss()
+end
+
+-- ==================== FLOOR 6: FINAL BOSS ====================
+
+func floor_6_boss()
+	clear_screen()
+	print("")
+	draw_border()
+	print("=== SÀN 6: TRÁI TIM BLACKCASTLE ===")
+	draw_border()
+	print("")
+	print("*** CHƯƠNG CHUNG ***")
+	print("")
+	
+	wait_print("Dragongate xuất hiện!", 1)
+	print("")
+	
+	combat("Dragongate", 100, 20, 5, true)
+	
+	if game_over then
+		show_game_over()
+		return
+	end
+	
+	-- Victory sequence
+	print("")
+	draw_border()
+	print("========== CHIẾN THẮNG ========== ")
+	draw_border()
+	print("")
+	print(player_name .. " chiến thắng!");
+	print("Trái Tim Dragongate thuộc về bạn!")
+	print("")
+	wait(2)
+	
+	show_status()
+	score_final = gold + level * 50 + score
+	print("")
+	print("TỔNG ĐIỂM: " .. score_final)
+	print("")
+	
+	if score_final >= 300 then
+		print("Danh hiệu: HERO OF FORGOTTEN REALM!")
+	elseif score_final >= 150 then
+		print("Danh hiệu: WARRIOR OF LIGHT!")
+	else
+		print("Danh hiệu: SURVIVOR!")
+	end
+	
+	print("")
+	print("Cảm ơn đã chơi Cube Quest!")
+	print("")
+	wait(3)
+end
+
+func show_game_over()
+	clear_screen()
+	print("")
+	draw_border()
+	print("GAME OVER")
+	draw_border()
+	print("")
+	print("Linh hồn " .. player_name .. " bị mắc kẹt vĩnh viễn...")
+	print("")
+	
+	final_score = gold + level * 50
+	print("Kết thúc: BAD ENDING")
+	print("Score cuối: " .. final_score)
+	print("")
+	wait(3)
+end
+
+-- ==================== MAIN GAME START ====================
+
+choose_class()
+
+floor_1_forest()
+
+if not game_over then
+	floor_2_bridge()
+	
+	if not game_over then
+		floor_3_cave()
+		
+		if not game_over then
+			floor_4_castle()
+			
+			if not game_over then
+				floor_5_escaltion()
+				
+				if not game_over then
+					floor_6_boss()
+				end
+			end
+		end
+	end
+end

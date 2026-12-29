@@ -1,0 +1,2 @@
+useExt("https")
+print(httpsGet("https://raw.githubusercontent.com/vinh-not-real/dotCub-CubeScript-/refs/heads/main/README.md"))

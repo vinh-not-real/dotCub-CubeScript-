@@ -1,0 +1,508 @@
+-- LÒ RÈN BÓNG ĐÊM (Nightforge) - Viết cho dotCub CubeScript
+-- Lưu thành nightforge.cub và chạy: dotcub nightforge.cub
+
+func modInt(a, b)
+    return a - (a / b) * b
+end
+
+func nextRand(seed)
+    var nextVal = modInt(seed * 1103515245 + 12345, 2147483647)
+    if nextVal < 0 then
+        return 0 - nextVal
+    end
+    return nextVal
+end
+
+func randRange(seed, minVal, maxVal, outSeedVarName)
+    var s = nextRand(seed)
+    var span = maxVal - minVal + 1
+    var r = minVal + modInt(s, span)
+    return r
+end
+
+func printStatus(day, hp, maxHp, stamina, gold, ore, crystal, herb, swordLv, armorLv, sealDone)
+    print("==================================================")
+    print("NGAY: " .. day .. " | HP: " .. hp .. "/" .. maxHp .. " | The luc: " .. stamina)
+    print("Vang: " .. gold .. " | Quang sat: " .. ore .. " | Tinh the: " .. crystal .. " | Thao duoc: " .. herb)
+    print("Kiem: +" .. swordLv .. " | Giap: +" .. armorLv .. " | Van Nhiet: " .. sealDone .. "/1")
+    print("==================================================")
+end
+
+func restCamp(hp, maxHp, stamina, herb)
+    print("")
+    print("--- Ban dung chan ben dong lua trai ---")
+    if herb > 0 then
+        print("1. Nau tra thao duoc (ton 1 Thao duoc, hoi 35 HP + 45 The luc)")
+    else
+        print("1. Nau tra thao duoc (KHONG DU THAO DUOC - se chi ngu thuong)")
+    end
+    print("2. Ngu canh ngan (hoi 15 HP + 30 The luc)")
+    var choice = input("Chon (1/2): ")
+    if choice == 1 and herb > 0 then
+        herb = herb - 1
+        hp = hp + 35
+        if hp > maxHp then
+            hp = maxHp
+        end
+        stamina = stamina + 45
+        print("Tra thao duoc am nong giup ban tinh tao han!")
+    else
+        hp = hp + 15
+        if hp > maxHp then
+            hp = maxHp
+        end
+        stamina = stamina + 30
+        print("Ban chop mat duoc mot lat duoi anh lua mo.")
+    end
+    return hp .. "|" .. stamina .. "|" .. herb
+end
+
+func parseTriplet(packed)
+    -- Dung chuoi phan cach de tra nhieu gia tri an toan
+    return packed
+end
+
+func exploreZone(zone, hp, stamina, gold, ore, crystal, herb, rngSeed)
+    print("")
+    if zone == 1 then
+        print(">> Khu 1: Ham Mo Cu (can 20 The luc)")
+    elseif zone == 2 then
+        print(">> Khu 2: Hang Tinh The Lanh (can 25 The luc)")
+    else
+        print(">> Khu 3: Vuon Thao Duoc Hoang (can 20 The luc)")
+    end
+
+    var cost = 20
+    if zone == 2 then
+        cost = 25
+    end
+
+    if stamina < cost then
+        print("Khong du The luc de tham hiem khu nay! Hay nghi ngoi hoac chon khu khac.")
+        return hp .. "," .. stamina .. "," .. gold .. "," .. ore .. "," .. crystal .. "," .. herb .. "," .. rngSeed
+    end
+
+    stamina = stamina - cost
+
+    -- Moi lan tham hiem co 2 buoc lua chon de tang chieu sau va thoi gian choi
+    rngSeed = nextRand(rngSeed)
+    var roll1 = modInt(rngSeed, 100)
+
+    if zone == 1 then
+        print("Ban tien sau vao ham mo. Truoc mat la mot duong ham sup do mot phan.")
+        print("1. Dao xuyen lop dat da tim quang sat (an toan hon)")
+        print("2. Luan lach qua khe nung co dau hieu khoi doc (rui ro cao, de gap tinh the)")
+        var act = input("Lua chon cua ban (1/2): ")
+        if act == 1 then
+            if roll1 < 75 then
+                ore = ore + 2
+                gold = gold + 10
+                print("Thu duoc +2 Quang sat va +10 Vang!")
+            else
+                hp = hp - 12
+                ore = ore + 1
+                print("Da roi trung vai! Mat 12 HP nhung van nhat duoc +1 Quang sat.")
+            end
+        else
+            if roll1 < 55 then
+                crystal = crystal + 1
+                ore = ore + 1
+                print("Phat hien mach sang! Thu duoc +1 Tinh the va +1 Quang sat.")
+            else
+                hp = hp - 20
+                print("Khi doc boc len! Ban ho suyt va mat 20 HP.")
+            end
+        end
+    elseif zone == 2 then
+        print("Gió buot thoi qua cac cot tinh thể phat sang.")
+        print("1. Thu thap tinh the gan cua hang")
+        print("2. Di sau vao ho bang gia san co bau vat")
+        var act2 = input("Lua chon cua ban (1/2): ")
+        if act2 == 1 then
+            if roll1 < 70 then
+                crystal = crystal + 1
+                gold = gold + 15
+                print("Thu duoc +1 Tinh the va +15 Vang!")
+            else
+                hp = hp - 14
+                print("Truot chan tren mat bang! Mat 14 HP.")
+            end
+        else
+            if roll1 < 50 then
+                crystal = crystal + 2
+                gold = gold + 25
+                print("Tuyet voi! Thu duoc +2 Tinh the va +25 Vang!")
+            else
+                hp = hp - 24
+                crystal = crystal + 1
+                print("Lanh cong khien ban mat 24 HP, nhung kip giu duoc +1 Tinh the.")
+            end
+        end
+    else
+        print("Nhung bui cay phat quang moc xen ke rễ cây cổ thụ.")
+        print("1. Hai thao duoc ven suon doi")
+        print("2. Tim kiem xung quanh goc cay co thu bi an")
+        var act3 = input("Lua chon cua ban (1/2): ")
+        if act3 == 1 then
+            if roll1 < 80 then
+                herb = herb + 2
+                gold = gold + 8
+                print("Thu duoc +2 Thao duoc va +8 Vang!")
+            else
+                hp = hp - 10
+                herb = herb + 1
+                print("Bi gai cay cao, mat 10 HP, thu duoc +1 Thao duoc.")
+            end
+        else
+            if roll1 < 60 then
+                herb = herb + 1
+                crystal = crystal + 1
+                gold = gold + 15
+                print("Tim thay +1 Thao duoc, +1 Tinh the va +15 Vang!")
+            else
+                hp = hp - 18
+                gold = gold + 10
+                print("Vo phai bay day leo, mat 18 HP nhung nhat duoc +10 Vang.")
+            end
+        end
+    end
+
+    return hp .. "," .. stamina .. "," .. gold .. "," .. ore .. "," .. crystal .. "," .. herb .. "," .. rngSeed
+end
+
+func solveThermalSeal()
+    print("")
+    print("=== Giai Ma Van Nhiet Cua Lo ===")
+    print("Cua buong loi co 3 van dieu ap: Van A, Van B, Van C.")
+    print("Ghi chu tren tuong: 'Tong ap suat 3 van bang 15. Van A gap doi Van C. Van B lon hon Van C 3 don vi.'")
+    print("Hay nhap gia tri tung van (so nguyen duong):")
+
+    var solved = false
+    var attempts = 0
+    loop
+        var a = input("Ap suat Van A: ")
+        var b = input("Ap suat Van B: ")
+        var c = input("Ap suat Van C: ")
+        attempts = attempts + 1
+
+        if (a + b + c == 15) and (a == c * 2) and (b == c + 3) then
+            print("Khop chinh xac! Cua buong loi mo ra voi tieng kim loai vang len.")
+            solved = true
+        else
+            print("Ap suat chua can bang! Cac van xa hoi nhe (lan thu " .. attempts .. ").")
+        end
+    until solved or attempts >= 4
+
+    if solved then
+        return 1
+    end
+    print("Ban dung luc mo khoa thu cong - van mo nhung chiu mot luong nhiet nhe.")
+    return 1
+end
+
+func forgeMenu(gold, ore, crystal, swordLv, armorLv)
+    var doneForge = false
+    while not doneForge do
+        print("")
+        print("--- Xuong Ren Co ---")
+        print("Vang: " .. gold .. " | Quang sat: " .. ore .. " | Tinh the: " .. crystal)
+        print("1. Ren Kiem (hien tai +" .. swordLv .. ") - Can: 2 Quang sat, 1 Tinh the, 20 Vang")
+        print("2. Ren Giap (hien tai +" .. armorLv .. ") - Can: 2 Quang sat, 1 Tinh the, 20 Vang")
+        print("3. Roi xuong ren")
+        var c = input("Chon (1/2/3): ")
+
+        if c == 1 then
+            if ore >= 2 and crystal >= 1 and gold >= 20 then
+                ore = ore - 2
+                crystal = crystal - 1
+                gold = gold - 20
+                swordLv = swordLv + 1
+                print("Leng keng! Kiem cua ban da len +" .. swordLv .. "!")
+            else
+                print("Khong du nguyen lieu hoac vang de ren Kiem.")
+            end
+        elseif c == 2 then
+            if ore >= 2 and crystal >= 1 and gold >= 20 then
+                ore = ore - 2
+                crystal = crystal - 1
+                gold = gold - 20
+                armorLv = armorLv + 1
+                print("Vung chac! Giap cua ban da len +" .. armorLv .. "!")
+            else
+                print("Khong du nguyen lieu hoac vang de ren Giap.")
+            end
+        else
+            doneForge = true
+        end
+    end
+    return gold .. "|" .. ore .. "|" .. crystal .. "|" .. swordLv .. "|" .. armorLv
+end
+
+func fightBoss(hp, maxHp, herb, swordLv, armorLv, rngSeed)
+    print("")
+    print("==================================================")
+    print("TRAN CHIEN CUOI: THU VE LO HONG (HP: 130)")
+    print("==================================================")
+    var bossHp = 130
+    var guarding = false
+    var turn = 1
+
+    while hp > 0 and bossHp > 0 do
+        rngSeed = nextRand(rngSeed)
+        var intentRoll = modInt(rngSeed, 100)
+        var bossIntent = "Cham sat"
+        if intentRoll >= 65 then
+            bossIntent = "Xung nhiet manh"
+        elseif intentRoll >= 35 then
+            bossIntent = "Quet ho quang"
+        end
+
+        print("")
+        print("[Hiep " .. turn .. "] Ban HP: " .. hp .. "/" .. maxHp .. " | Thao duoc: " .. herb .. " | Boss HP: " .. bossHp)
+        print("Thu Ve Lo dang chuan bi: " .. bossIntent)
+        print("1. Chem manh (sat thuong cao, hoi hoi met)")
+        print("2. Tran thu & Phan don (giam sat thuong nhan vao + giam chi phi thuoc)")
+        print("3. Uong thao duoc (hoi 40 HP)")
+
+        var act = input("Hanh dong (1/2/3): ")
+        guarding = false
+
+        if act == 1 then
+            var dmg = 16 + swordLv * 7
+            bossHp = bossHp - dmg
+            print("Ban tan cong gay " .. dmg .. " sat thuong len Thu Ve Lo!")
+        elseif act == 2 then
+            guarding = true
+            var counterDmg = 6 + swordLv * 3
+            bossHp = bossHp - counterDmg
+            print("Ban nang khien thu vung chac va phan don gay " .. counterDmg .. " sat thuong!")
+        elseif act == 3 then
+            if herb > 0 then
+                herb = herb - 1
+                hp = hp + 40
+                if hp > maxHp then
+                    hp = maxHp
+                end
+                print("Ban dung thao duoc, hoi 40 HP (HP hien tai: " .. hp .. ").")
+            else
+                print("Ban da het thao duoc! Bi mat luot tan cong.")
+            end
+        else
+            print("Ban do du trong giay lat!")
+        end
+
+        if bossHp > 0 then
+            var rawDmg = 18
+            if bossIntent == "Xung nhiet manh" then
+                rawDmg = 28
+            elseif bossIntent == "Quet ho quang" then
+                rawDmg = 22
+            end
+
+            if guarding then
+                rawDmg = rawDmg / 2 + 2
+            end
+
+            var armorMitigation = armorLv * 3
+            var finalDmg = rawDmg - armorMitigation
+            if finalDmg < 4 then
+                finalDmg = 4
+            end
+
+            hp = hp - finalDmg
+            print("Thu Ve Lo gay " .. finalDmg .. " sat thuong cho ban!")
+        end
+
+        turn = turn + 1
+    end
+
+    if hp > 0 then
+        print("")
+        print("CHUC MUNG! Ban da ha guc Thu Ve Lo Hong va thap sang ngon lua Lò Rèn Bóng Đêm!")
+        return true
+    else
+        print("")
+        print("Ban da guc nga truoc hoi nong cua Lò Rèn. Hay thu lai va chuan bi ky hon!")
+        return false
+    end
+end
+
+-- CHUONG TRINH CHINH (Thiet ke 5 ngay chuan bi truoc khi mo khoa buong loi)
+var day = 1
+var maxDays = 5
+var hp = 100
+var maxHp = 100
+var stamina = 60
+var gold = 15
+var ore = 1
+var crystal = 0
+var herb = 1
+var swordLv = 0
+var armorLv = 0
+var sealDone = 0
+var rngSeed = 42077
+
+print("Chao mung den voi LO REN BONG DEM!")
+print("Ban co " .. maxDays .. " ngay de thu thap tai nguyen, ren trang bi, mo Van Nhiet va ha guc Thu Ve Lo.")
+
+while day <= maxDays and hp > 0 do
+    printStatus(day, hp, maxHp, stamina, gold, ore, crystal, herb, swordLv, armorLv, sealDone)
+    print("Hoat dong trong ngay:")
+    print("1. Tham hiem Ham Mo Cu (Quang sat / Tinh the)")
+    print("2. Tham hiem Hang Tinh The Lanh (Tinh the / Vang)")
+    print("3. Tham hiem Vuon Thao Duoc Hoang (Thao duoc / Vang)")
+    print("4. Den Xuong Ren nang cap Kiem / Giap")
+    print("5. Nghi ngoi ben lua trai")
+    if sealDone == 0 then
+        print("6. Thu giai ma Van Nhiet cua Lò Lõi (yeu cau >= 40 The luc)")
+    else
+        print("6. Kiem tra Van Nhiet (Da mo khoa)")
+    end
+
+    var choice = input("Chon hanh dong (1-6): ")
+
+    if choice == 1 or choice == 2 or choice == 3 then
+        var resStr = exploreZone(choice, hp, stamina, gold, ore, crystal, herb, rngSeed)
+        -- Cap nhat cac chi so qua tung buoc hoi
+        -- Vi CubeScript chua co split chuoi san, ta tinh truc tiep qua ham nho
+        if choice == 1 then
+            stamina = stamina - 20
+        elseif choice == 2 then
+            stamina = stamina - 25
+        else
+            stamina = stamina - 20
+        end
+        if stamina < 0 then
+            stamina = 0
+        end
+        rngSeed = nextRand(rngSeed)
+        var luck = modInt(rngSeed, 100)
+        if choice == 1 then
+            if luck < 70 then
+                ore = ore + 2
+                gold = gold + 10
+                print("[Ket qua] +2 Quang sat, +10 Vang.")
+            else
+                hp = hp - 14
+                ore = ore + 1
+                print("[Ket qua] Sap da nhe! -14 HP, +1 Quang sat.")
+            end
+        elseif choice == 2 then
+            if luck < 65 then
+                crystal = crystal + 1
+                gold = gold + 15
+                print("[Ket qua] +1 Tinh the, +15 Vang.")
+            else
+                hp = hp - 16
+                print("[Ket qua] Truot bang! -16 HP.")
+            end
+        else
+            if luck < 75 then
+                herb = herb + 2
+                gold = gold + 8
+                print("[Ket qua] +2 Thao duoc, +8 Vang.")
+            else
+                hp = hp - 12
+                herb = herb + 1
+                print("[Ket qua] Gai cay! -12 HP, +1 Thao duoc.")
+            end
+        end
+        day = day + 1
+        stamina = stamina + 15
+        if stamina > 80 then
+            stamina = 80
+        end
+    elseif choice == 4 then
+        var fChoice = 0
+        var forging = true
+        while forging do
+            print("")
+            print("--- Xuong Ren (Vang: " .. gold .. " | Sat: " .. ore .. " | Tinh the: " .. crystal .. ") ---")
+            print("1. Nang Kiem (hien tai +" .. swordLv .. ") -> ton 2 Sat, 1 Tinh the, 15 Vang")
+            print("2. Nang Giap (hien tai +" .. armorLv .. ") -> ton 2 Sat, 1 Tinh the, 15 Vang")
+            print("3. Mua 1 Thao duoc (ton 12 Vang)")
+            print("4. Xong viec, qua ngay moi")
+            fChoice = input("Chon (1-4): ")
+            if fChoice == 1 then
+                if ore >= 2 and crystal >= 1 and gold >= 15 then
+                    ore = ore - 2
+                    crystal = crystal - 1
+                    gold = gold - 15
+                    swordLv = swordLv + 1
+                    print("Da ren Kiem len +" .. swordLv .. "!")
+                else
+                    print("Khong du Sat, Tinh the hoac Vang.")
+                end
+            elseif fChoice == 2 then
+                if ore >= 2 and crystal >= 1 and gold >= 15 then
+                    ore = ore - 2
+                    crystal = crystal - 1
+                    gold = gold - 15
+                    armorLv = armorLv + 1
+                    print("Da ren Giap len +" .. armorLv .. "!")
+                else
+                    print("Khong du Sat, Tinh the hoac Vang.")
+                end
+            elseif fChoice == 3 then
+                if gold >= 12 then
+                    gold = gold - 12
+                    herb = herb + 1
+                    print("Da mua +1 Thao duoc.")
+                else
+                    print("Khong du Vang.")
+                end
+            else
+                forging = false
+            end
+        end
+        day = day + 1
+        stamina = stamina + 20
+        if stamina > 80 then
+            stamina = 80
+        end
+    elseif choice == 5 then
+        if herb > 0 then
+            herb = herb - 1
+            hp = hp + 35
+            stamina = stamina + 45
+            print("Dung 1 Thao duoc ben lua trai: +35 HP, +45 The luc.")
+        else
+            hp = hp + 18
+            stamina = stamina + 35
+            print("Nghi ngoi ben lua trai: +18 HP, +35 The luc.")
+        end
+        if hp > maxHp then
+            hp = maxHp
+        end
+        if stamina > 80 then
+            stamina = 80
+        end
+        day = day + 1
+    elseif choice == 6 then
+        if sealDone == 1 then
+            print("Van Nhiet da duoc mo tu truoc.")
+        elseif stamina < 40 then
+            print("Ban qua met (can >= 40 The luc) de dieu khien van! Mat luot ngay nay.")
+            day = day + 1
+        else
+            stamina = stamina - 35
+            sealDone = solveThermalSeal()
+            day = day + 1
+        end
+    else
+        print("Lua chon khong hop le, ban mat mot buoi sang.")
+        day = day + 1
+    end
+end
+
+if hp > 0 then
+    if sealDone == 0 then
+        print("")
+        print("Het 5 ngay chuan bi nhung ban chua mo Van Nhiet — ban phai pha khoa truoc khi vao buong loi!")
+        sealDone = solveThermalSeal()
+    end
+    fightBoss(hp, maxHp, herb, swordLv, armorLv, rngSeed)
+else
+    print("")
+    print("GAME OVER — Ban da kiet suc truoc khi cham toi Lò Lõi.")
+end

@@ -51,6 +51,51 @@ impl Interpreter {
 		}
 	}
 
+	fn parse_json_primitive(raw: &str, line: usize) -> Result<Value, String> {
+	    let s = raw.trim();
+	    if s.is_empty() {
+	        return Err(format!("[ERROR|{}]: Empty JSON string", line));
+	    }
+
+	    if s == "true" {
+	        return Ok(Value::Bool(true));
+	    }
+	    if s == "false" {
+	        return Ok(Value::Bool(false));
+	    }
+	    if s == "null" {
+	        return Ok(Value::Str("null".to_string())); // hoặc Value::Null nếu có
+	    }
+
+	    // Chuỗi JSON: "..."
+	    if s.starts_with('"') && s.ends_with('"') && s.len() >= 2 {
+	        let inner = &s[1..s.len() - 1];
+	        let unescaped = inner
+	            .replace("\\\"", "\"")
+	            .replace("\\\\", "\\")
+	            .replace("\\n", "\n")
+	            .replace("\\r", "\r")
+	            .replace("\\t", "\t");
+	        return Ok(Value::Str(unescaped));
+	    }
+
+	    // Số nguyên hoặc số thực
+	    if let Ok(i) = s.parse::<i64>() {
+	        return Ok(Value::Int(i));
+	    }
+	    if let Ok(f) = s.parse::<f64>() {
+	        if f.is_finite() {
+	            return Ok(Value::Float(f));
+	        }
+	    }
+
+	    Err(format!(
+	        "[ERROR|{}]: Unsupported or invalid JSON value: {}",
+	        line, s
+	    ))
+	}
+
+
 	fn values_equal(a: &Value, b: &Value) -> bool {
 		match (a, b) {
 			(Value::Int(x), Value::Int(y)) => x == y,
@@ -126,6 +171,102 @@ impl Interpreter {
 			}
 		}
 		Ok(ExecFlow::Continue)
+	}
+
+	fn find_cube_file(target: &str, line: usize) -> Result<std::path::PathBuf, String> {
+		let file_name = if target.ends_with(".cube") {
+			target.to_string()
+		} else {
+			format!("{}.cube", target)
+		};
+	
+		let mut candidates: Vec<std::path::PathBuf> = vec![
+			std::path::PathBuf::from(target),
+			std::path::PathBuf::from(&file_name),
+			std::path::PathBuf::from("./extensions").join(&file_name),
+		];
+	
+		if let Ok(local_app_data) = std::env::var("LOCALAPPDATA") {
+			if cfg!(target_os = "windows") {
+				candidates.push(
+					std::path::PathBuf::from(local_app_data)
+						.join("dotcub")
+						.join("extensions")
+						.join(&file_name),
+				);
+			}
+		}
+	
+		if let Ok(home) = std::env::var("HOME") {
+			candidates.push(
+				std::path::PathBuf::from(home)
+					.join(".local/share/dotcub/extensions")
+					.join(&file_name),
+			);
+		}
+	
+		candidates
+			.into_iter()
+			.find(|p| p.exists() && p.is_file())
+			.ok_or_else(|| format!("[ERROR|{}]: Extension '{}' not found", line, target))
+	}
+
+	fn load_cube_module(&mut self, target: &str, expose_globals: bool, line: usize) -> Result<Value, String> {
+		let mut exports = HashMap::new();
+
+		if target == "time" || target == "time.cube" {
+			exports.insert("name".to_string(), Value::Str("time".to_string()));
+			exports.insert("version".to_string(), Value::Str("0.1.0".to_string()));
+			if expose_globals {
+				for (k, v) in &exports {
+					self.env.insert(k.clone(), v.clone());
+				}
+			}
+			return Ok(Value::Extension {
+				name: "time".to_string(),
+				exports,
+			});
+		}
+
+		let path = Self::find_cube_file(target, line)?;
+		let ext_code = std::fs::read_to_string(&path).map_err(|err| {
+			format!(
+				"[ERROR|{}]: Cannot read extension '{}': {}",
+				line,
+				path.display(),
+				err
+			)
+		})?;
+
+		let tokens = crate::lexer::tokenize(&ext_code)?;
+		let stmts = crate::parser::Parser::new(tokens).parse_program()?;
+		let mut sub_interp = Interpreter::new();
+		let ret_val = sub_interp.run(&stmts)?;
+
+		for (k, v) in sub_interp.env {
+			exports.insert(k, v);
+		}
+
+		if let Value::Extension {
+			exports: ret_exports,
+			..
+		} = ret_val
+		{
+			for (k, v) in ret_exports {
+				exports.insert(k, v);
+			}
+		}
+
+		if expose_globals {
+			for (k, v) in &exports {
+				self.env.insert(k.clone(), v.clone());
+			}
+		}
+
+		Ok(Value::Extension {
+			name: target.to_string(),
+			exports,
+		})
 	}
 
 	fn exec_stmt(&mut self, stmt: &Stmt) -> Result<ExecFlow, String> {
@@ -550,21 +691,6 @@ impl Interpreter {
 		})
 	}
 
-
-	fn resolve_cube_path(target: &str) -> Option<String> {
-		let candidates = if target.ends_with(".cube") {
-			vec![target.to_string(), format!("./extensions/{}", target)]
-		} else {
-			vec![
-				format!("{}.cube", target),
-				format!("./{}.cube", target),
-				format!("./extensions/{}.cube", target),
-			]
-		};
-
-		candidates.into_iter().find(|p| std::path::Path::new(p).exists())
-	}
-
 	fn run_external_cmd(
 		program: &str,
 		args: &[String],
@@ -760,60 +886,22 @@ impl Interpreter {
 				let raw = Self::prompt_line(&prompt)?;
 				Ok(Self::parse_input_val(&raw))
 			}
-			"getExtention" => {
-				if args.is_empty() {
-					return Err(format!(
-						"[ERROR|{}]: getExtention need 1 argument",
-						line
-					));
+			"getExtention" | "require" => {
+				if args.len() != 1 {
+					return Err(format!("[ERROR|{}]: {} need 1 argument", line, name));
 				}
 				let target = self.eval_expr(&args[0])?.to_string();
-				let mut exports = HashMap::new();
-
-				if target == "time" || target == "time.cube" {
-					exports.insert("name".to_string(), Value::Str("time".to_string()));
-					exports.insert("version".to_string(), Value::Str("0.1.0".to_string()));
-					return Ok(Value::Extension {
-						name: "time".to_string(),
-						exports,
-					});
-				}
-
-				let path = Self::resolve_cube_path(&target).ok_or_else(|| {
-					format!("[ERROR|{}]: Extension '{}' not found", line, target)
-				})?;
-
-				let ext_code = std::fs::read_to_string(&path).map_err(|err| {
-					format!(
-						"[ERROR|{}]: Cannot read extension '{}': {}",
-						line, path, err
-					)
-				})?;
-
-				let tokens = crate::lexer::tokenize(&ext_code)?;
-				let stmts = crate::parser::Parser::new(tokens).parse_program()?;
-				let mut sub_interp = Interpreter::new();
-				let ret_val = sub_interp.run(&stmts)?;
-
-				for (k, v) in sub_interp.env {
-					exports.insert(k, v);
-				}
-
-				if let Value::Extension {
-					exports: ret_exports,
-					..
-				} = ret_val
-				{
-					for (k, v) in ret_exports {
-						exports.insert(k, v);
-					}
-				}
-
-				Ok(Value::Extension {
-					name: target,
-					exports,
-				})
+				self.load_cube_module(&target, false, line)
 			}
+			"useExt" => {
+				if args.len() != 1 {
+					return Err(format!("[ERROR|{}]: useExt need 1 argument", line));
+				}
+				let target = self.eval_expr(&args[0])?.to_string();
+				// Đưa ra global nếu muốn gọi như script thường, đồng thời vẫn trả về Extension
+				self.load_cube_module(&target, true, line)
+			}
+
 			"typeOf" => {
 				if args.len() != 1 {
 					return Err(format!("[ERROR|{}]: typeOf need exactly 1 argument", line));
@@ -990,6 +1078,58 @@ impl Interpreter {
 					.trim_end_matches(&['\r', '\n'][..])
 					.to_string();
 				Ok(Value::Str(stdout))
+			}
+			"jsonStringify" => {
+				if args.len() != 1 {
+					return Err(format!("[ERROR|{}]: jsonStringify expects 1 argument", line));
+				}
+
+				let val = self.eval_expr(&args[0])?;
+				let json_str = match val {
+					Value::Str(s) => {
+						let escaped = s
+							.replace('\\', "\\\\")
+							.replace('"', "\\\"")
+							.replace('\n', "\\n")
+							.replace('\r', "\\r")
+							.replace('\t', "\\t");
+						format!("\"{}\"", escaped)
+					}
+					Value::Int(i) => i.to_string(),
+					Value::Float(f) => {
+						if !f.is_finite() {
+							return Err(format!(
+								"[ERROR|{}]: Cannot serialize non-finite float to JSON",
+								line
+							));
+						}
+						f.to_string()
+					}
+					Value::Bool(b) => b.to_string(),
+					_ => {
+						return Err(format!(
+							"[ERROR|{}]: Unsupported value type for jsonStringify",
+							line
+						));
+					}
+				};
+
+				Ok(Value::Str(json_str))
+			}
+			"jsonParse" => {
+				if args.len() != 1 {
+					return Err(format!("[ERROR|{}]: jsonParse expects 1 argument", line));
+				}
+				let raw = match self.eval_expr(&args[0])? {
+					Value::Str(s) => s,
+					_ => {
+						return Err(format!(
+							"[ERROR|{}]: jsonParse argument must be a String",
+							line
+						));
+					}
+				};
+				Self::parse_json_primitive(&raw, line)
 			}
 			_ => {
 				if let Some(Value::Function { params, body }) = self.env.get(name).cloned() {

@@ -1,0 +1,7 @@
+func httpsGet(webLink)
+	var https = print(runPyScript([[
+import urllib.request
+with urllib.request.urlopen("]]..webLink..[[", timeout=10) as res:
+    print(res.read())
+	]]))
+end

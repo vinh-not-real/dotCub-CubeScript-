@@ -951,6 +951,46 @@ impl Interpreter {
 				}
 				Ok(Value::Str(std::env::temp_dir().display().to_string()))
 			}
+			"osExec" => {
+				if args.len() != 1 {
+					return Err(format!("[ERROR|{}]: osExec expects 1 argument", line));
+				}
+
+				let cmd = match self.eval_expr(&args[0])? {
+					Value::Str(s) => s,
+					_ => {
+						return Err(format!(
+							"[ERROR|{}]: osExec argument must be a String",
+							line
+						));
+					}
+				};
+
+				let output = if cfg!(target_os = "windows") {
+					std::process::Command::new("cmd")
+						.args(["/C", &cmd])
+						.output()
+				} else {
+					std::process::Command::new("sh")
+						.args(["-c", &cmd])
+						.output()
+				}
+				.map_err(|e| format!("[ERROR|{}]: Failed to execute command: {}", line, e))?;
+
+				if !output.status.success() {
+					let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
+					let code = output.status.code().unwrap_or(-1);
+					return Err(format!(
+						"[ERROR|{}]: Command exited with status {}: {}",
+						line, code, stderr
+					));
+				}
+
+				let stdout = String::from_utf8_lossy(&output.stdout)
+					.trim_end_matches(&['\r', '\n'][..])
+					.to_string();
+				Ok(Value::Str(stdout))
+			}
 			_ => {
 				if let Some(Value::Function { params, body }) = self.env.get(name).cloned() {
 					self.call_user_function(&params, &body, args, None)

@@ -119,7 +119,7 @@ fn check_and_prompt_update(owner: &str, repo: &str) -> Result<bool, String> {
     let ans = input.trim().to_ascii_lowercase();
     if ans == "y" || ans == "yes" || ans == "u" || ans == "update" {
         let install_url = format!(
-            "https://raw.githubusercontent.com/{}/{}/main/install.sh",
+            "https://raw.githubusercontent.com/{}/{}/main/install/install.sh",
             owner, repo
         );
         let status = std::process::Command::new("sh")

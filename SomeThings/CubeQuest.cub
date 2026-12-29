@@ -1,0 +1,343 @@
+-- ============================================
+--  Cube Quest  —  Mini text adventure
+--  Language: CubeScript (.cub) / dotCub
+-- ============================================
+
+print("========================================")
+print("          C U B E   Q U E S T")
+print("     A text adventure in CubeScript")
+print("========================================")
+print("")
+
+var playerName
+input("What is your name, adventurer? ", playerName)
+if playerName == "" then
+	playerName = "Traveler"
+end
+
+print("")
+print("Welcome, " .. playerName .. "!")
+print("You wake up in a dark cube-shaped chamber.")
+print("A glowing amber path stretches ahead...")
+print("")
+wait(1)
+
+var hp = 100
+var gold = 0
+var room = 1
+var alive = true
+var hasKey = false
+var score = 0
+
+while alive and room <= 5 do
+	print("----------------------------------------")
+	print("HP: " .. hp .. "  |  Gold: " .. gold .. "  |  Score: " .. score)
+	print("----------------------------------------")
+	print("")
+	print("=== Room " .. room .. " ===")
+
+	-- ========== ROOM 1 ==========
+	if room == 1 then
+		print("Quiet entrance hall. A glowing cube sits on a pedestal.")
+		print("1) Touch the cube")
+		print("2) Ignore it and go forward")
+		print("3) Rest a bit")
+		var c1
+		input("> ", c1)
+
+		if c1 == 1 or c1 == "1" then
+			print("The cube pulses and grants you energy!")
+			hp = hp + 15
+			if hp > 100 then
+				hp = 100
+			end
+			score = score + 10
+			print("You recover 15 HP. Current HP: " .. hp)
+		elseif c1 == 3 or c1 == "3" then
+			print("You rest carefully...")
+			hp = hp + 20
+			if hp > 100 then
+				hp = 100
+			end
+			print("You recover 20 HP. Current HP: " .. hp)
+		else
+			print("You walk past the cube.")
+		end
+
+	-- ========== ROOM 2 ==========
+	elseif room == 2 then
+		print("A long corridor with flickering lights.")
+		print("Suddenly something moves in the shadows!")
+		print("")
+		print("!!! A wild Shadow Cube appears !!!")
+		var enemyHp = 30
+		var enemyDmg = 8
+
+		while enemyHp > 0 and alive do
+			print("")
+			print("Enemy HP: " .. enemyHp)
+			print("1) Attack")
+			print("2) Defend")
+			print("3) Run")
+			var choice
+			input("What do you do? ", choice)
+
+			if choice == 1 or choice == "1" or choice == "Attack" or choice == "attack" then
+				var dmg = 12 + (room * 2)
+				enemyHp = enemyHp - dmg
+				print("You strike the Shadow Cube for " .. dmg .. " damage!")
+				if enemyHp <= 0 then
+					print("You defeated the Shadow Cube!")
+					var reward = 10 + (room * 5)
+					gold = gold + reward
+					score = score + (room * 20)
+					print("You gained " .. reward .. " gold!")
+				else
+					print("Enemy HP left: " .. enemyHp)
+					hp = hp - enemyDmg
+					print("You take " .. enemyDmg .. " damage!")
+					if hp <= 0 then
+						hp = 0
+						alive = false
+						print("*** YOU HAVE FALLEN ***")
+					end
+				end
+			elseif choice == 2 or choice == "2" or choice == "Defend" or choice == "defend" then
+				print("You raise your guard...")
+				var reduced = enemyDmg / 2
+				if reduced < 1 then
+					reduced = 1
+				end
+				hp = hp - reduced
+				print("You take " .. reduced .. " damage (reduced)!")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+					print("*** YOU HAVE FALLEN ***")
+				end
+			elseif choice == 3 or choice == "3" or choice == "Run" or choice == "run" then
+				print("You successfully fled!")
+				enemyHp = 0
+			else
+				print("Invalid choice! The enemy attacks while you hesitate.")
+				hp = hp - enemyDmg
+				print("You take " .. enemyDmg .. " damage!")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+					print("*** YOU HAVE FALLEN ***")
+				end
+			end
+		end
+
+	-- ========== ROOM 3 ==========
+	elseif room == 3 then
+		print("You enter a treasure room!")
+		print("There is a locked chest and a small potion.")
+		print("1) Take the potion")
+		print("2) Try to open the chest")
+		print("3) Leave everything")
+		var c3
+		input("> ", c3)
+
+		if c3 == 1 or c3 == "1" then
+			print("You drink the potion.")
+			hp = hp + 30
+			if hp > 100 then
+				hp = 100
+			end
+			score = score + 15
+			print("You recover 30 HP. Current HP: " .. hp)
+		elseif c3 == 2 or c3 == "2" then
+			if hasKey then
+				print("You open the chest with the key!")
+				gold = gold + 50
+				score = score + 40
+				print("Found 50 gold!")
+			else
+				print("It's locked. You need a key.")
+				print("A trap springs! Ouch!")
+				hp = hp - 15
+				print("You take 15 damage!")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+					print("*** YOU HAVE FALLEN ***")
+				end
+			end
+		else
+			print("You leave the room empty-handed.")
+		end
+
+	-- ========== ROOM 4 ==========
+	elseif room == 4 then
+		print("A fierce guardian blocks the path.")
+		print("It will drop a shiny key after defeat...")
+		print("")
+		print("!!! Cube Guardian appears !!!")
+		var enemyHp = 55
+		var enemyDmg = 12
+
+		while enemyHp > 0 and alive do
+			print("")
+			print("Enemy HP: " .. enemyHp)
+			print("1) Attack")
+			print("2) Defend")
+			print("3) Run")
+			var choice
+			input("What do you do? ", choice)
+
+			if choice == 1 or choice == "1" or choice == "Attack" or choice == "attack" then
+				var dmg = 12 + (room * 2)
+				enemyHp = enemyHp - dmg
+				print("You strike the Cube Guardian for " .. dmg .. " damage!")
+				if enemyHp <= 0 then
+					print("You defeated the Cube Guardian!")
+					var reward = 10 + (room * 5)
+					gold = gold + reward
+					score = score + (room * 20)
+					hasKey = true
+					print("You gained " .. reward .. " gold and a golden key!")
+				else
+					print("Enemy HP left: " .. enemyHp)
+					hp = hp - enemyDmg
+					print("You take " .. enemyDmg .. " damage!")
+					if hp <= 0 then
+						hp = 0
+						alive = false
+						print("*** YOU HAVE FALLEN ***")
+					end
+				end
+			elseif choice == 2 or choice == "2" or choice == "Defend" or choice == "defend" then
+				print("You raise your guard...")
+				var reduced = enemyDmg / 2
+				if reduced < 1 then
+					reduced = 1
+				end
+				hp = hp - reduced
+				print("You take " .. reduced .. " damage (reduced)!")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+					print("*** YOU HAVE FALLEN ***")
+				end
+			elseif choice == 3 or choice == "3" or choice == "Run" or choice == "run" then
+				print("You successfully fled!")
+				enemyHp = 0
+			else
+				print("Invalid choice! The enemy attacks.")
+				hp = hp - enemyDmg
+				print("You take " .. enemyDmg .. " damage!")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+					print("*** YOU HAVE FALLEN ***")
+				end
+			end
+		end
+
+	-- ========== ROOM 5 (BOSS) ==========
+	elseif room == 5 then
+		print("The final chamber. A massive cube boss awaits.")
+		print("This is the Cube Lord!")
+		print("")
+		print("!!! CUBE LORD APPEARS !!!")
+		var enemyHp = 90
+		var enemyDmg = 16
+
+		while enemyHp > 0 and alive do
+			print("")
+			print("Enemy HP: " .. enemyHp)
+			print("1) Attack")
+			print("2) Defend")
+			print("3) Run (not recommended)")
+			var choice
+			input("What do you do? ", choice)
+
+			if choice == 1 or choice == "1" or choice == "Attack" or choice == "attack" then
+				var dmg = 12 + (room * 2)
+				enemyHp = enemyHp - dmg
+				print("You strike the Cube Lord for " .. dmg .. " damage!")
+				if enemyHp <= 0 then
+					print("You defeated the Cube Lord!")
+					gold = gold + 100
+					score = score + 100
+					print("You gained 100 gold!")
+				else
+					print("Enemy HP left: " .. enemyHp)
+					hp = hp - enemyDmg
+					print("You take " .. enemyDmg .. " damage!")
+					if hp <= 0 then
+						hp = 0
+						alive = false
+						print("*** YOU HAVE FALLEN ***")
+					end
+				end
+			elseif choice == 2 or choice == "2" or choice == "Defend" or choice == "defend" then
+				print("You raise your guard...")
+				var reduced = enemyDmg / 2
+				if reduced < 1 then
+					reduced = 1
+				end
+				hp = hp - reduced
+				print("You take " .. reduced .. " damage (reduced)!")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+					print("*** YOU HAVE FALLEN ***")
+				end
+			elseif choice == 3 or choice == "3" or choice == "Run" or choice == "run" then
+				print("You try to flee... the Cube Lord blocks the exit!")
+				hp = hp - enemyDmg
+				print("You take " .. enemyDmg .. " damage!")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+					print("*** YOU HAVE FALLEN ***")
+				end
+			else
+				print("Invalid choice! The boss attacks.")
+				hp = hp - enemyDmg
+				print("You take " .. enemyDmg .. " damage!")
+				if hp <= 0 then
+					hp = 0
+					alive = false
+					print("*** YOU HAVE FALLEN ***")
+				end
+			end
+		end
+
+		if alive then
+			print("")
+			print("****************************************")
+			print("  CONGRATULATIONS, " .. playerName .. "!")
+			print("  You have conquered Cube Quest!")
+			print("****************************************")
+		end
+	end
+
+	if alive then
+		room = room + 1
+		if room <= 5 then
+			print("")
+			print("You move to the next room...")
+			wait(0.8)
+		end
+	end
+end
+
+print("")
+print("----------------------------------------")
+print("HP: " .. hp .. "  |  Gold: " .. gold .. "  |  Score: " .. score)
+print("----------------------------------------")
+print("")
+
+if alive then
+	print("You escape the cube dungeon victorious!")
+else
+	print("The dungeon claims another soul...")
+	print("Final Score: " .. score)
+end
+
+print("Thanks for playing Cube Quest!")
+print("Made with CubeScript / dotCub")

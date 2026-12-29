@@ -907,6 +907,50 @@ impl Interpreter {
 					Ok(Value::Int(int_acc))
 				}
 			}
+			"osName" => {
+				if !args.is_empty() {
+					return Err(format!("[ERROR|{}]: osName takes no arguments", line));
+				}
+				Ok(Value::Str(std::env::consts::OS.to_string()))
+			}
+			"osArch" => {
+				if !args.is_empty() {
+					return Err(format!("[ERROR|{}]: osArch takes no arguments", line));
+				}
+				Ok(Value::Str(std::env::consts::ARCH.to_string()))
+			}
+			"osEnv" => {
+				if args.len() != 1 {
+					return Err(format!("[ERROR|{}]: osEnv expects 1 argument", line));
+				}
+				let key = match self.eval_expr(&args[0])? {
+					Value::Str(s) => s,
+					_ => {
+						return Err(format!(
+							"[ERROR|{}]: osEnv argument must be a String",
+							line
+						));
+					}
+				};
+				match std::env::var(&key) {
+					Ok(val) => Ok(Value::Str(val)),
+					Err(_) => Ok(Value::Null), // đổi thành Value::Str(String::new()) nếu ngôn ngữ chưa có Null
+				}
+			}
+			"osCwd" => {
+				if !args.is_empty() {
+					return Err(format!("[ERROR|{}]: osCwd takes no arguments", line));
+				}
+				let cwd = std::env::current_dir()
+					.map_err(|e| format!("[ERROR|{}]: Cannot get current directory: {}", line, e))?;
+				Ok(Value::Str(cwd.display().to_string()))
+			}
+			"osTempDir" => {
+				if !args.is_empty() {
+					return Err(format!("[ERROR|{}]: osTempDir takes no arguments", line));
+				}
+				Ok(Value::Str(std::env::temp_dir().display().to_string()))
+			}
 			_ => {
 				if let Some(Value::Function { params, body }) = self.env.get(name).cloned() {
 					self.call_user_function(&params, &body, args, None)

@@ -1,0 +1,6 @@
+print("OS: " .. osName() .. " (" .. osArch() .. ")")
+print("CWD: " .. osCwd())
+print("Temp: " .. osTempDir())
+
+var home = osEnv("HOME")
+print("HOME: " .. home)

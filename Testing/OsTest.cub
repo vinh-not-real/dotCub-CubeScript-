@@ -1,3 +1,8 @@
+var clearCmd
+if osName() == "windows" then clearCmd = "cls" else clearCmd = "clear" end
+
+print(osExec(clearCmd))
+
 print("OS: " .. osName() .. " (" .. osArch() .. ")")
 print("CWD: " .. osCwd())
 print("Temp: " .. osTempDir())

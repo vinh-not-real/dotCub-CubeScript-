@@ -74,6 +74,9 @@ Or run via Cargo during development:
 cargo run -- PATH/TO/FILE.cub
 ```
 
+>[!WARNING]
+>This run as an normal code so you can be get virus from an file on internet
+
 ---
 
 ## Project Structure
